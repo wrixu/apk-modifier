@@ -39,6 +39,9 @@
     <string name="home_featured_mods_title">Modifications en vedette</string>
     <string name="home_browse_library">Explorer la bibliothèque</string>
     <string name="home_quick_actions">Actions rapides</string>
+    <string name="home_status_active">ACTIF</string>
+    <string name="home_status_apk_ok">APK VALIDE</string>
+    <string name="home_action_use">Utiliser</string>
 
     <!-- Library Screen -->
     <string name="library_title">Bibliothèque de mods</string>
@@ -116,6 +119,8 @@
     <string name="analysis_status_error">Erreur d\'analyse</string>
     <string name="analysis_unavailable">Indisponible</string>
     <string name="analysis_unsigned">Non signé ou certificat illisible</string>
+    <string name="analysis_cert_sha256">SHA-256 du certificat</string>
+    <string name="analysis_cert_subject">Sujet</string>
 
     <!-- Processing Screen -->
     <string name="processing_title">Flux de traitement</string>
@@ -158,6 +163,18 @@
     <string name="results_report_saved">Rapport exporté avec succès</string>
     <string name="results_apk_saved">APK exporté avec succès</string>
     <string name="results_no_app_for_intent">Aucune application compatible trouvée pour cette action.</string>
+    <string name="results_field_source_apk">APK source</string>
+    <string name="results_field_modification">Modification</string>
+    <string name="results_field_duration">Durée</string>
+    <string name="results_field_provider">Fournisseur</string>
+    <string name="results_field_ops_validated">Opérations validées</string>
+    <string name="results_field_compatibility">Compatibilité</string>
+    <string name="results_field_output_apk">APK de sortie</string>
+    <string name="results_field_output_sha256">SHA-256 de sortie</string>
+    <string name="results_field_signing_scheme">Schéma de signature</string>
+    <string name="results_field_cancelled_stage">Étape d\'annulation</string>
+    <string name="settings_action_save">Enregistrer</string>
+    <string name="settings_action_reset">Réinitialiser</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Paramètres</string>

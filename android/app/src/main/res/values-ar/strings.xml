@@ -39,6 +39,9 @@
     <string name="home_featured_mods_title">تعديلات مميزة</string>
     <string name="home_browse_library">تصفح المكتبة الكاملة</string>
     <string name="home_quick_actions">إجراءات سريعة</string>
+    <string name="home_status_active">نشط</string>
+    <string name="home_status_apk_ok">APK صالح</string>
+    <string name="home_action_use">استخدام</string>
 
     <!-- Library Screen -->
     <string name="library_title">مكتبة التعديلات</string>
@@ -116,6 +119,8 @@
     <string name="analysis_status_error">خطأ في التحليل</string>
     <string name="analysis_unavailable">غير متاح</string>
     <string name="analysis_unsigned">غير موقّع أو تعذرت قراءة الشهادة</string>
+    <string name="analysis_cert_sha256">بصمة الشهادة SHA-256</string>
+    <string name="analysis_cert_subject">صاحب الشهادة (Subject)</string>
 
     <!-- Processing Screen -->
     <string name="processing_title">سير المعالجة</string>
@@ -158,6 +163,18 @@
     <string name="results_report_saved">تم تصدير التقرير بنجاح</string>
     <string name="results_apk_saved">تم تصدير ملف APK بنجاح</string>
     <string name="results_no_app_for_intent">لا يوجد تطبيق مناسب على الجهاز لتنفيذ هذا الإجراء.</string>
+    <string name="results_field_source_apk">ملف APK المصدر</string>
+    <string name="results_field_modification">التعديل</string>
+    <string name="results_field_duration">المدة</string>
+    <string name="results_field_provider">المزوّد</string>
+    <string name="results_field_ops_validated">العمليات المتحقق منها</string>
+    <string name="results_field_compatibility">التوافق</string>
+    <string name="results_field_output_apk">ملف APK الناتج</string>
+    <string name="results_field_output_sha256">بصمة الناتج SHA-256</string>
+    <string name="results_field_signing_scheme">نظام التوقيع</string>
+    <string name="results_field_cancelled_stage">مرحلة الإلغاء</string>
+    <string name="settings_action_save">حفظ</string>
+    <string name="settings_action_reset">إعادة ضبط</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>

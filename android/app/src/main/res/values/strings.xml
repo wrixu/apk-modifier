@@ -39,6 +39,9 @@
     <string name="home_featured_mods_title">Featured Modifications</string>
     <string name="home_browse_library">Browse Full Library</string>
     <string name="home_quick_actions">Quick Actions</string>
+    <string name="home_status_active">ACTIVE</string>
+    <string name="home_status_apk_ok">APK OK</string>
+    <string name="home_action_use">Use</string>
 
     <!-- Library Screen -->
     <string name="library_title">Modification Library</string>
@@ -116,6 +119,8 @@
     <string name="analysis_status_error">Analysis Error</string>
     <string name="analysis_unavailable">Unavailable</string>
     <string name="analysis_unsigned">Unsigned or certificate unreadable</string>
+    <string name="analysis_cert_sha256">Cert SHA-256</string>
+    <string name="analysis_cert_subject">Subject</string>
 
     <!-- Processing Screen -->
     <string name="processing_title">Processing Workflow</string>
@@ -158,6 +163,18 @@
     <string name="results_report_saved">Report exported successfully</string>
     <string name="results_apk_saved">Output APK exported successfully</string>
     <string name="results_no_app_for_intent">No compatible app found on device to handle this action.</string>
+    <string name="results_field_source_apk">Source APK</string>
+    <string name="results_field_modification">Modification</string>
+    <string name="results_field_duration">Duration</string>
+    <string name="results_field_provider">Provider</string>
+    <string name="results_field_ops_validated">Validated Recipe Ops</string>
+    <string name="results_field_compatibility">Compatibility</string>
+    <string name="results_field_output_apk">Output APK</string>
+    <string name="results_field_output_sha256">Output SHA-256</string>
+    <string name="results_field_signing_scheme">Signing Scheme</string>
+    <string name="results_field_cancelled_stage">Cancelled Stage</string>
+    <string name="settings_action_save">Save</string>
+    <string name="settings_action_reset">Reset</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>

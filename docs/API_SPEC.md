@@ -1,5 +1,7 @@
 # Backend REST API Specification (`/api/v1`)
 
+**Production Base URL:** `https://apk-modifier-api.vercel.app`
+
 All endpoints return a consistent JSON envelope:
 
 ```json
@@ -18,24 +20,24 @@ All endpoints return a consistent JSON envelope:
 ## Endpoints
 
 ### `GET /api/health`
-Health check endpoint reporting service status, catalog version, and uptime.
+Health check endpoint reporting service status, active catalog version, total verified recipes, and `apkUploadsAccepted: false`.
 
 ### `GET /api/v1/catalog`
 Returns the list of available modifications.
 - Optional query parameters:
-  - `q`: Search keyword (matches title, summary, tags, package targets)
-  - `category`: Filter by category slug/name
-  - `packageName`: Prioritize/filter modifications relevant to a package name
+  - `q`: Search keyword (matches title, summary, description, tags, package targets)
+  - `category`: Filter by category (`ui_theming`, `localization`, `layout_ux`, `developer_tools`, `utilities`, `performance`)
+  - `packageName`: Filter modifications compatible with a specific package name
   - `featured`: `true` to return featured items only
 
 ### `GET /api/v1/modifications/:id`
-Returns full metadata for a single modification, including supported apps/versions, requirements, warnings, preview visuals, tutorial reference status, and recipe SHA-256 checksum.
+Returns full metadata for a single modification, including supported apps/versions, requirements, warnings, preview visuals, tutorial status, and `recipeSha256`.
 
 ### `GET /api/v1/modifications/:id/recipe`
-Returns the validated declarative `ModificationRecipe` JSON payload together with its SHA-256 integrity digest. Used for offline download & caching.
+Returns the validated declarative `ModificationRecipe` JSON payload (`schemaVersion: 1`) together with its SHA-256 integrity digest. Used for offline download & caching.
 
 ### `GET /api/v1/compatibility` & `POST /api/v1/compatibility`
-Evaluates server-known compatibility hints for a given `packageName`, `versionCode`, and `minSdk` without receiving or storing any APK binary.
+Evaluates server-known compatibility hints for a given `packageName`, optional `versionCode`, and optional `minSdk` without receiving or storing any APK binary.
 
 ### `GET /api/v1/updates`
-Returns latest catalog version, minimum recommended Android app version, and list of modified recipe IDs since `catalogVersion`.
+Returns latest catalog version, minimum/latest Android app version metadata, and updated modification IDs relative to `catalogVersion`.
