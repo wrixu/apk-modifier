@@ -3,6 +3,9 @@
     <files-path
         name="exports"
         path="exports/" />
+    <files-path
+        name="updates"
+        path="updates/" />
     <cache-path
         name="shared_reports"
         path="reports/" />

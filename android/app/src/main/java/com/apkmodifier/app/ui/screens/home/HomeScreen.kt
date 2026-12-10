@@ -29,26 +29,35 @@ import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apkmodifier.app.R
+import com.apkmodifier.app.core.updater.AppUpdateStatus
 import com.apkmodifier.app.core.util.Formatters
 import com.apkmodifier.app.engine.model.ApkAnalysisResult
 import com.apkmodifier.app.engine.model.ApkAnalysisStatus
@@ -72,6 +81,17 @@ fun HomeScreen(
     onOpenModificationDetails: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val installPermMsg = stringResource(R.string.update_install_permission_hint)
+
+    LaunchedEffect(state.updateMessage) {
+        val msg = state.updateMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearUpdateMessage()
+        }
+    }
 
     val apkPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -92,7 +112,8 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         BoxWithConstraints(
             modifier = Modifier
@@ -112,6 +133,23 @@ fun HomeScreen(
                         isSyncing = state.isSyncingCatalog,
                         onSyncClick = { viewModel.syncCatalog() }
                     )
+                }
+
+                val updateStatus = state.updateStatus
+                if (updateStatus is AppUpdateStatus.UpdateAvailable ||
+                    updateStatus is AppUpdateStatus.Downloading ||
+                    updateStatus is AppUpdateStatus.ReadyToInstall ||
+                    (updateStatus is AppUpdateStatus.Error && updateStatus.retryableUpdate != null)
+                ) {
+                    item {
+                        AppUpdateCard(
+                            status = updateStatus,
+                            onDownloadClick = { viewModel.downloadAppUpdate() },
+                            onInstallClick = { apkFile ->
+                                viewModel.installAppUpdate(context, apkFile, installPermMsg)
+                            }
+                        )
+                    }
                 }
 
                 if (state.isOffline) {
@@ -532,6 +570,132 @@ private fun RecentApkRowCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AppUpdateCard(
+    status: AppUpdateStatus,
+    onDownloadClick: () -> Unit,
+    onInstallClick: (java.io.File) -> Unit
+) {
+    val ext = LocalExtendedColors.current
+    WorkbenchCard(
+        modifier = Modifier.fillMaxWidth(),
+        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+    ) {
+        when (status) {
+            is AppUpdateStatus.UpdateAvailable -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = stringResource(R.string.update_available_title, status.update.latestVersionName),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                if (!status.update.releaseNotes.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = status.update.releaseNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!status.update.downloadUrl.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = onDownloadClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(stringResource(R.string.update_action_download))
+                    }
+                }
+            }
+
+            is AppUpdateStatus.Downloading -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.update_downloading_title, status.update.latestVersionName),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (status.totalBytes > 0L) {
+                        Text(
+                            text = "${(status.progress * 100).toInt()}%",
+                            style = MonoCodeStyle,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (status.totalBytes > 0L) {
+                    LinearProgressIndicator(
+                        progress = { status.progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            }
+
+            is AppUpdateStatus.ReadyToInstall -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.InstallMobile,
+                        contentDescription = null,
+                        tint = ext.success
+                    )
+                    Text(
+                        text = stringResource(R.string.update_ready_title, status.update.latestVersionName),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ext.success
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { onInstallClick(status.apkFile) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(stringResource(R.string.update_action_install))
+                }
+            }
+
+            is AppUpdateStatus.Error -> {
+                Text(
+                    text = status.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onDownloadClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            }
+
+            else -> Unit
         }
     }
 }

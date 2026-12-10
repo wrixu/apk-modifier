@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const API_VERSION = "2.0.0";
 
 export function getCatalogVersion(): string {
-  return process.env.CATALOG_VERSION || "2026.12.4";
+  return process.env.CATALOG_VERSION || "2026.12.5";
 }
 
 export function jsonSuccess<T>(

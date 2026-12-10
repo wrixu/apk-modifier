@@ -22,7 +22,8 @@ class AppViewModelFactory(
                 modificationRepository = container.modificationRepository,
                 prefsRepository = container.userPreferencesRepository,
                 networkMonitor = container.networkMonitor,
-                compatibilityChecker = container.compatibilityChecker
+                compatibilityChecker = container.compatibilityChecker,
+                appUpdateManager = container.appUpdateManager
             ) as T
 
             modelClass.isAssignableFrom(LibraryViewModel::class.java) -> LibraryViewModel(
@@ -61,7 +62,8 @@ class AppViewModelFactory(
                 modificationRepository = container.modificationRepository,
                 apkRepository = container.apkRepository,
                 safeFileHandler = container.safeFileHandler,
-                networkMonitor = container.networkMonitor
+                networkMonitor = container.networkMonitor,
+                appUpdateManager = container.appUpdateManager
             ) as T
 
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

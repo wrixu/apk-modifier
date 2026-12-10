@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -31,13 +33,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apkmodifier.app.BuildConfig
 import com.apkmodifier.app.R
 import com.apkmodifier.app.core.localization.AppLanguage
+import com.apkmodifier.app.core.updater.AppUpdateStatus
 import com.apkmodifier.app.core.util.Formatters
 import com.apkmodifier.app.data.local.prefs.AppThemeMode
 import com.apkmodifier.app.ui.components.SectionHeader
@@ -51,8 +56,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val ext = LocalExtendedColors.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val installPermMsg = stringResource(R.string.update_install_permission_hint)
 
     var apiUrlInput by remember(state.preferences.apiBaseUrl) {
         mutableStateOf(state.preferences.apiBaseUrl)
@@ -304,6 +311,113 @@ fun SettingsScreen(
                         style = MonoBadgeStyle,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Spacer(Modifier.height(10.dp))
+                    when (val upd = state.updateStatus) {
+                        AppUpdateStatus.Checking -> {
+                            OutlinedButton(
+                                onClick = {},
+                                enabled = false,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.update_checking))
+                            }
+                        }
+
+                        is AppUpdateStatus.UpToDate -> {
+                            Text(
+                                text = stringResource(R.string.update_up_to_date),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.success
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { viewModel.checkForUpdates() },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(stringResource(R.string.update_action_check))
+                            }
+                        }
+
+                        is AppUpdateStatus.UpdateAvailable -> {
+                            Text(
+                                text = stringResource(R.string.update_available_title, upd.update.latestVersionName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (!upd.update.downloadUrl.isNullOrBlank()) {
+                                Spacer(Modifier.height(8.dp))
+                                Button(
+                                    onClick = { viewModel.downloadUpdate() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.small
+                                ) {
+                                    Text(stringResource(R.string.update_action_download))
+                                }
+                            }
+                        }
+
+                        is AppUpdateStatus.Downloading -> {
+                            Text(
+                                text = stringResource(R.string.update_downloading_title, upd.update.latestVersionName),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            if (upd.totalBytes > 0L) {
+                                LinearProgressIndicator(progress = { upd.progress }, modifier = Modifier.fillMaxWidth())
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+
+                        is AppUpdateStatus.ReadyToInstall -> {
+                            Text(
+                                text = stringResource(R.string.update_ready_title, upd.update.latestVersionName),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ext.success
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.installUpdate(context, upd.apkFile, installPermMsg) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(stringResource(R.string.update_action_install))
+                            }
+                        }
+
+                        is AppUpdateStatus.Error -> {
+                            Text(
+                                text = upd.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    if (upd.retryableUpdate != null) viewModel.downloadUpdate()
+                                    else viewModel.checkForUpdates()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(stringResource(R.string.action_retry))
+                            }
+                        }
+
+                        AppUpdateStatus.Idle -> {
+                            OutlinedButton(
+                                onClick = { viewModel.checkForUpdates() },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(stringResource(R.string.update_action_check))
+                            }
+                        }
+                    }
                 }
             }
 

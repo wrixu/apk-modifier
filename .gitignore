@@ -29,6 +29,7 @@ android/app/release/
 *.apk
 
 # Node / Next.js / Vercel Backend
+.vercel/
 backend/node_modules/
 backend/.next/
 backend/out/

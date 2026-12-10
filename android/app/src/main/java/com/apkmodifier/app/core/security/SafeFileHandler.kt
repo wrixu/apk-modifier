@@ -30,6 +30,9 @@ class SafeFileHandler(private val context: Context) {
     val exportsDir: File
         get() = File(context.filesDir, "exports").apply { mkdirs() }
 
+    val updatesDir: File
+        get() = File(context.filesDir, "updates").apply { mkdirs() }
+
     val keystoreDir: File
         get() = File(context.filesDir, "keystore").apply { mkdirs() }
 
@@ -134,6 +137,7 @@ class SafeFileHandler(private val context: Context) {
         clearDirectoryContents(processingTempDir)
         clearDirectoryContents(sharedReportsDir)
         clearDirectoryContents(stagedAssetsDir)
+        clearDirectoryContents(updatesDir)
         val activeName = activeApkPath?.let { File(it).name }
         val keep = if (activeName != null) setOf(activeName) else emptySet()
         clearDirectoryContents(importsDir, keepFilenames = keep)

@@ -64,5 +64,9 @@ data class UpdatesResponseDto(
     val appUpdateAvailable: Boolean,
     val forceUpdateRequired: Boolean,
     val latestAppVersionCode: Int,
-    val latestAppVersionName: String
+    val latestAppVersionName: String,
+    val apkDownloadUrl: String? = null,
+    val apkSha256: String? = null,
+    val apkSizeBytes: Long? = null,
+    val releaseNotes: String? = null
 )

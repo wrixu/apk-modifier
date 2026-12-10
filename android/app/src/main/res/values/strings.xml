@@ -218,4 +218,13 @@
     <string name="settings_about_version">v%1$s (%2$d)</string>
     <string name="settings_about_engine">Local Binary Engine</string>
     <string name="settings_about_engine_mock">Preview Engine</string>
+    <string name="update_action_check">Check for Updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">Up to date</string>
+    <string name="update_available_title">Update v%1$s available</string>
+    <string name="update_downloading_title">Downloading v%1$s…</string>
+    <string name="update_ready_title">Update v%1$s ready</string>
+    <string name="update_action_download">Download Update</string>
+    <string name="update_action_install">Install Update</string>
+    <string name="update_install_permission_hint">Enable &quot;Allow from this source&quot;, then tap Install.</string>
 </resources>

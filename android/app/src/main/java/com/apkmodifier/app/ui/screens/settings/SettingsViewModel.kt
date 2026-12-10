@@ -1,11 +1,15 @@
 package com.apkmodifier.app.ui.screens.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apkmodifier.app.core.localization.AppLanguage
 import com.apkmodifier.app.core.localization.LocaleManager
 import com.apkmodifier.app.core.network.NetworkMonitor
 import com.apkmodifier.app.core.security.SafeFileHandler
+import com.apkmodifier.app.core.updater.AppUpdateManager
+import com.apkmodifier.app.core.updater.AppUpdateStatus
+import com.apkmodifier.app.core.updater.InstallLaunchResult
 import com.apkmodifier.app.data.local.prefs.AppThemeMode
 import com.apkmodifier.app.data.local.prefs.UserPreferences
 import com.apkmodifier.app.data.local.prefs.UserPreferencesRepository
@@ -19,6 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class StorageStats(
     val tempBytes: Long = 0L,
@@ -31,7 +36,8 @@ data class SettingsUiState(
     val isConnected: Boolean = true,
     val storage: StorageStats = StorageStats(),
     val isSyncing: Boolean = false,
-    val feedbackMessage: String? = null
+    val feedbackMessage: String? = null,
+    val updateStatus: AppUpdateStatus = AppUpdateStatus.Idle
 )
 
 private data class SettingsInternal(
@@ -46,7 +52,8 @@ class SettingsViewModel(
     private val modificationRepository: ModificationRepository,
     private val apkRepository: ApkRepository,
     private val safeFileHandler: SafeFileHandler,
-    networkMonitor: NetworkMonitor
+    networkMonitor: NetworkMonitor,
+    private val appUpdateManager: AppUpdateManager
 ) : ViewModel() {
 
     private val internal = MutableStateFlow(SettingsInternal())
@@ -55,8 +62,9 @@ class SettingsViewModel(
         prefsRepository.preferencesFlow,
         networkMonitor.isConnected,
         modificationRepository.downloadedOfflineCount,
+        appUpdateManager.status,
         internal
-    ) { prefs, connected, offlineCount, intState ->
+    ) { prefs, connected, offlineCount, updateStatus, intState ->
         SettingsUiState(
             preferences = prefs,
             isConnected = connected,
@@ -66,7 +74,8 @@ class SettingsViewModel(
                 downloadedRecipeCount = offlineCount
             ),
             isSyncing = intState.isSyncing,
-            feedbackMessage = intState.feedbackMessage
+            feedbackMessage = intState.feedbackMessage,
+            updateStatus = updateStatus
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -77,7 +86,8 @@ class SettingsViewModel(
     fun refreshStorageStats() {
         val tempSize = safeFileHandler.computeDirectorySizeBytes(safeFileHandler.processingTempDir) +
             safeFileHandler.computeDirectorySizeBytes(safeFileHandler.sharedReportsDir) +
-            safeFileHandler.computeDirectorySizeBytes(safeFileHandler.importsDir)
+            safeFileHandler.computeDirectorySizeBytes(safeFileHandler.importsDir) +
+            safeFileHandler.computeDirectorySizeBytes(safeFileHandler.updatesDir)
         val recipesSize = safeFileHandler.computeDirectorySizeBytes(safeFileHandler.recipesDir)
         internal.update { it.copy(tempBytes = tempSize, recipesBytes = recipesSize) }
     }
@@ -126,6 +136,31 @@ class SettingsViewModel(
                 is CatalogSyncResult.Failed -> res.message
             }
             internal.update { it.copy(isSyncing = false, feedbackMessage = msg) }
+        }
+    }
+
+    fun checkForUpdates() {
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(manual = true)
+        }
+    }
+
+    fun downloadUpdate() {
+        viewModelScope.launch {
+            appUpdateManager.downloadUpdate()
+            refreshStorageStats()
+        }
+    }
+
+    fun installUpdate(context: Context, apkFile: File, permissionRequiredMessage: String) {
+        when (val result = appUpdateManager.launchInstaller(context, apkFile)) {
+            InstallLaunchResult.LaunchedInstaller -> Unit
+            InstallLaunchResult.NeedsInstallPermission -> {
+                internal.update { it.copy(feedbackMessage = permissionRequiredMessage) }
+            }
+            is InstallLaunchResult.Failed -> {
+                internal.update { it.copy(feedbackMessage = result.message) }
+            }
         }
     }
 

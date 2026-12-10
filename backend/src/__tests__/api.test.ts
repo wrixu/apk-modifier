@@ -93,6 +93,10 @@ describe("APK Modifier Backend API", () => {
     const body = await res.json();
     expect(body.data.catalogUpdateAvailable).toBe(true);
     expect(body.data.forceUpdateRequired).toBe(false);
+    expect(body.data).toHaveProperty("apkDownloadUrl");
+    expect(body.data).toHaveProperty("apkSha256");
+    expect(body.data).toHaveProperty("apkSizeBytes");
+    expect(body.data).toHaveProperty("releaseNotes");
   });
 
   it("rejects path traversal and forbidden bypass recipes in schema security layer", () => {

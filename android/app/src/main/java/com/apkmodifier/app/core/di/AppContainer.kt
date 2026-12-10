@@ -4,6 +4,7 @@ import android.content.Context
 import com.apkmodifier.app.BuildConfig
 import com.apkmodifier.app.core.network.NetworkMonitor
 import com.apkmodifier.app.core.security.SafeFileHandler
+import com.apkmodifier.app.core.updater.AppUpdateManager
 import com.apkmodifier.app.data.local.db.ApkModifierDatabase
 import com.apkmodifier.app.data.local.prefs.UserPreferencesRepository
 import com.apkmodifier.app.data.remote.NetworkClientFactory
@@ -48,6 +49,16 @@ class AppContainer(context: Context) {
     }
 
     val okHttpClient by lazy { NetworkClientFactory.createOkHttpClient() }
+
+    val appUpdateManager: AppUpdateManager by lazy {
+        AppUpdateManager(
+            context = appContext,
+            prefsRepository = userPreferencesRepository,
+            networkMonitor = networkMonitor,
+            safeFileHandler = safeFileHandler,
+            okHttpClient = okHttpClient
+        )
+    }
 
     val apkRepository: ApkRepository by lazy {
         ApkRepository(

@@ -210,4 +210,49 @@ class CatalogApiServiceIntegrationTest {
         assertTrue(recipe.operations[1] is RecipeOperation.DexInject)
         assertTrue(recipe.operations[2] is RecipeOperation.ResourceObfuscate)
     }
+
+    @Test
+    fun `deserializes self-update APK metadata from updates endpoint`() = runTest {
+        val updatesJson = """
+            {
+              "success": true,
+              "data": {
+                "catalogUpdateAvailable": true,
+                "latestCatalogVersion": "2026.12.5",
+                "totalRecipes": 17,
+                "updatedModificationIds": ["capture-tool-blocker-dialog"],
+                "appUpdateAvailable": true,
+                "forceUpdateRequired": false,
+                "latestAppVersionCode": 5,
+                "latestAppVersionName": "2.3.0",
+                "apkDownloadUrl": "https://github.com/wrixu/apk-modifier/releases/download/v2.3.0/apk-modifier-v2.3.0.apk",
+                "apkSha256": "${"c".repeat(64)}",
+                "apkSizeBytes": 30702878,
+                "releaseNotes": "In-app self-update enabled"
+              },
+              "meta": {
+                "apiVersion": "2.0.0",
+                "catalogVersion": "2026.12.5",
+                "generatedAt": "2026-12-10T21:00:00Z"
+              },
+              "error": null
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(updatesJson))
+
+        val api = NetworkClientFactory.createCatalogApi(
+            baseUrl = server.url("/").toString(),
+            okHttpClient = OkHttpClient()
+        )
+        val resp = api.checkUpdates(appVersionCode = 4, catalogVersion = "2026.12.4")
+        assertTrue(resp.success)
+        val data = resp.data!!
+        assertTrue(data.appUpdateAvailable)
+        assertEquals(5, data.latestAppVersionCode)
+        assertEquals("2.3.0", data.latestAppVersionName)
+        assertEquals("https://github.com/wrixu/apk-modifier/releases/download/v2.3.0/apk-modifier-v2.3.0.apk", data.apkDownloadUrl)
+        assertEquals("c".repeat(64), data.apkSha256)
+        assertEquals(30702878L, data.apkSizeBytes)
+        assertEquals("In-app self-update enabled", data.releaseNotes)
+    }
 }

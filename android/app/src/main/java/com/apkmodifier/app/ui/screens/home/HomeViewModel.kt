@@ -1,9 +1,14 @@
 package com.apkmodifier.app.ui.screens.home
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apkmodifier.app.core.network.NetworkMonitor
+import com.apkmodifier.app.core.updater.AppUpdateManager
+import com.apkmodifier.app.core.updater.AppUpdateStatus
+import com.apkmodifier.app.core.updater.InstallLaunchResult
+import com.apkmodifier.app.data.local.prefs.UserPreferences
 import com.apkmodifier.app.data.local.prefs.UserPreferencesRepository
 import com.apkmodifier.app.data.repository.ApkRepository
 import com.apkmodifier.app.data.repository.CachedModificationItem
@@ -19,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class FeaturedModUiModel(
     val item: CachedModificationItem,
@@ -34,14 +40,17 @@ data class HomeUiState(
     val isOffline: Boolean = false,
     val offlineModeForced: Boolean = false,
     val importError: String? = null,
-    val syncError: String? = null
+    val syncError: String? = null,
+    val updateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
+    val updateMessage: String? = null
 )
 
 private data class HomeInternalState(
     val isImportingApk: Boolean = false,
     val isSyncingCatalog: Boolean = false,
     val importError: String? = null,
-    val syncError: String? = null
+    val syncError: String? = null,
+    val updateMessage: String? = null
 )
 
 class HomeViewModel(
@@ -49,7 +58,8 @@ class HomeViewModel(
     private val modificationRepository: ModificationRepository,
     private val prefsRepository: UserPreferencesRepository,
     networkMonitor: NetworkMonitor,
-    private val compatibilityChecker: CompatibilityChecker
+    private val compatibilityChecker: CompatibilityChecker,
+    private val appUpdateManager: AppUpdateManager
 ) : ViewModel() {
 
     private val internalState = MutableStateFlow(HomeInternalState())
@@ -60,6 +70,7 @@ class HomeViewModel(
         modificationRepository.featuredModifications,
         prefsRepository.preferencesFlow,
         networkMonitor.isConnected,
+        appUpdateManager.status,
         internalState
     ) { values ->
         val selectedApk = values[0] as ApkAnalysisResult?
@@ -67,9 +78,10 @@ class HomeViewModel(
         val recentApks = values[1] as List<ApkAnalysisResult>
         @Suppress("UNCHECKED_CAST")
         val featured = values[2] as List<CachedModificationItem>
-        val prefs = values[3] as com.apkmodifier.app.data.local.prefs.UserPreferences
+        val prefs = values[3] as UserPreferences
         val connected = values[4] as Boolean
-        val internal = values[5] as HomeInternalState
+        val updateStatus = values[5] as AppUpdateStatus
+        val internal = values[6] as HomeInternalState
 
         val featuredModels = featured.map { item ->
             val compat = compatibilityChecker.evaluate(selectedApk, item.metadata.compatibility).status
@@ -85,12 +97,17 @@ class HomeViewModel(
             isOffline = prefs.offlineModeForced || !connected,
             offlineModeForced = prefs.offlineModeForced,
             importError = internal.importError,
-            syncError = internal.syncError
+            syncError = internal.syncError,
+            updateStatus = updateStatus,
+            updateMessage = internal.updateMessage
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
         syncCatalog()
+        viewModelScope.launch {
+            appUpdateManager.checkForUpdates(manual = false)
+        }
     }
 
     fun syncCatalog() {
@@ -107,7 +124,30 @@ class HomeViewModel(
                     internalState.update { it.copy(isSyncingCatalog = false, syncError = result.message) }
                 }
             }
+            appUpdateManager.checkForUpdates(manual = false)
         }
+    }
+
+    fun downloadAppUpdate() {
+        viewModelScope.launch {
+            appUpdateManager.downloadUpdate()
+        }
+    }
+
+    fun installAppUpdate(context: Context, apkFile: File, permissionRequiredMessage: String) {
+        when (val result = appUpdateManager.launchInstaller(context, apkFile)) {
+            InstallLaunchResult.LaunchedInstaller -> Unit
+            InstallLaunchResult.NeedsInstallPermission -> {
+                internalState.update { it.copy(updateMessage = permissionRequiredMessage) }
+            }
+            is InstallLaunchResult.Failed -> {
+                internalState.update { it.copy(updateMessage = result.message) }
+            }
+        }
+    }
+
+    fun clearUpdateMessage() {
+        internalState.update { it.copy(updateMessage = null) }
     }
 
     fun onApkUriPicked(uri: Uri) {
