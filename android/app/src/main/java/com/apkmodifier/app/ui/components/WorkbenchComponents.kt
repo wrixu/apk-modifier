@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.apkmodifier.app.BuildConfig
 import com.apkmodifier.app.R
 import com.apkmodifier.app.engine.model.CompatibilityStatus
 import com.apkmodifier.app.ui.theme.LocalExtendedColors
@@ -257,37 +259,47 @@ fun MonospaceInfoRow(
 
 @Composable
 fun EngineFoundationBanner(
-    title: String = stringResource(R.string.engine_badge_mock),
-    body: String = stringResource(R.string.engine_notice_short),
+    isRealEngine: Boolean = BuildConfig.ENGINE_REAL_PATCHING_ENABLED,
+    title: String = stringResource(
+        if (isRealEngine) R.string.engine_badge_real else R.string.engine_badge_mock
+    ),
+    body: String = stringResource(
+        if (isRealEngine) R.string.engine_notice_real else R.string.engine_notice_short
+    ),
     modifier: Modifier = Modifier
 ) {
     val ext = LocalExtendedColors.current
+    val bgColor = if (isRealEngine) ext.successContainer.copy(alpha = 0.72f) else ext.warningContainer.copy(alpha = 0.72f)
+    val borderColor = if (isRealEngine) ext.success.copy(alpha = 0.40f) else ext.warning.copy(alpha = 0.35f)
+    val accentColor = if (isRealEngine) ext.success else ext.warning
+    val textColor = if (isRealEngine) MaterialTheme.colorScheme.onSurface else ext.onWarningContainer
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
-            .background(ext.warningContainer.copy(alpha = 0.72f))
-            .border(1.dp, ext.warning.copy(alpha = 0.35f), MaterialTheme.shapes.small)
+            .background(bgColor)
+            .border(1.dp, borderColor, MaterialTheme.shapes.small)
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top
     ) {
         Icon(
-            imageVector = Icons.Outlined.Science,
+            imageVector = if (isRealEngine) Icons.Outlined.AutoFixHigh else Icons.Outlined.Science,
             contentDescription = null,
-            tint = ext.warning,
+            tint = accentColor,
             modifier = Modifier.size(18.dp)
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                color = ext.onWarningContainer
+                color = accentColor
             )
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodySmall,
-                color = ext.onWarningContainer.copy(alpha = 0.9f)
+                color = textColor.copy(alpha = 0.9f)
             )
         }
     }

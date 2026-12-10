@@ -25,7 +25,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class ActiveProcessingState(
     val isRunning: Boolean = false,
@@ -48,6 +50,24 @@ class ProcessingRepository(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = NetworkClientFactory.json
     private var activeJob: Job? = null
+    private val configuredParams = ConcurrentHashMap<String, Map<String, String>>()
+    private val configuredAssets = ConcurrentHashMap<String, Map<String, File>>()
+
+    fun prepareRunConfiguration(
+        modificationId: String,
+        userParameters: Map<String, String>,
+        userAssetFiles: Map<String, File>
+    ) {
+        configuredParams[modificationId] = userParameters.toMap()
+        configuredAssets[modificationId] = userAssetFiles.toMap()
+    }
+
+    fun getRunConfiguration(modificationId: String): Pair<Map<String, String>, Map<String, File>> {
+        return Pair(
+            configuredParams[modificationId].orEmpty(),
+            configuredAssets[modificationId].orEmpty()
+        )
+    }
 
     private val _activeState = MutableStateFlow(ActiveProcessingState())
     val activeState: StateFlow<ActiveProcessingState> = _activeState.asStateFlow()
@@ -61,7 +81,9 @@ class ProcessingRepository(
     fun startProcessing(
         apk: ApkAnalysisResult,
         modification: ModificationMetadata,
-        recipe: ModificationRecipe
+        recipe: ModificationRecipe,
+        userParameters: Map<String, String> = emptyMap(),
+        userAssetFiles: Map<String, File> = emptyMap()
     ) {
         activeJob?.cancel()
         val runKey = UUID.randomUUID().toString()
@@ -86,7 +108,9 @@ class ProcessingRepository(
                     apkAnalysis = apk,
                     recipe = recipe,
                     modificationTitle = modification.title,
-                    workingDirectory = isolatedDir
+                    workingDirectory = isolatedDir,
+                    userParameters = userParameters,
+                    userAssetFiles = userAssetFiles
                 ).collect { event ->
                     when (event) {
                         is ProcessingEvent.StageUpdated -> {

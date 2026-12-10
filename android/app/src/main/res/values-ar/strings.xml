@@ -5,6 +5,8 @@
     <string name="app_tagline">منصة مؤتمتة لتخصيص حزم APK عبر الوصفات الموثقة</string>
     <string name="engine_badge_mock">المرحلة الأساسية • وضع المعاينة</string>
     <string name="engine_notice_short">المرحلة الأولى: محرك التعديل الفعلي غير مفعّل بعد. العمليات تعمل بوضع المحاكاة التجريبية.</string>
+    <string name="engine_badge_real">محرك التعديل الفعلي نشط • ARSCLib + Smali + V1/V2/V3</string>
+    <string name="engine_notice_real">يعمل محرك التعديل الثنائي محلياً بالكامل لتعديل XML وresources.arsc وDEX وإعادة التوقيع بـ V1+V2+V3 على جهازك.</string>
 
     <!-- Navigation -->
     <string name="nav_home">الرئيسية</string>
@@ -83,10 +85,17 @@
     <string name="details_tutorial_open">مشاهدة الشرح</string>
     <string name="details_warnings_section">التحذيرات والقيود</string>
     <string name="details_mock_disclaimer">المرحلة الأولى تنفذ محاكاة تحقق فقط. لن يتم تعديل ملف APK الأصلي.</string>
+    <string name="details_real_disclaimer">يبقى ملف APK الأصلي آمناً دون تغيير. يتم بناء نسخة معدّلة ومحاذاة وتوقيعها رقمياً V1+V2+V3.</string>
+    <string name="details_parameters_section">إعدادات التعديل</string>
+    <string name="details_pick_image">اختيار صورة PNG</string>
+    <string name="details_clear_image">استخدام الشعار الافتراضي</string>
+    <string name="details_builtin_badge">يتم استخدام الشعار المدمج افتراضياً</string>
+    <string name="details_image_selected">الصورة المختارة: %1$s</string>
     <string name="details_download_offline">تنزيل للعمل بدون إنترنت</string>
     <string name="details_cached_verified">محفوظ وموثّق (SHA-256)</string>
     <string name="details_downloading">جاري حفظ الوصفة…</string>
     <string name="details_apply_button">تطبيق التعديل (معاينة)</string>
+    <string name="details_apply_button_real">تطبيق التعديل وتوقيع APK</string>
     <string name="details_select_apk_first">اختر APK للمتابعة</string>
     <string name="details_schema_version">مخطط الوصفة v%1$d</string>
     <string name="details_checksum_label">SHA-256: %1$s</string>
@@ -126,6 +135,8 @@
     <string name="processing_title">سير المعالجة</string>
     <string name="processing_mock_banner_title">مزوّد المعالجة التجريبي نشط</string>
     <string name="processing_mock_banner_body">يتم تنفيذ محاكاة للتحقق من المراحل فقط. لا يتم تعديل أو إعادة بناء أو توقيع أي ملف APK في المرحلة الأولى.</string>
+    <string name="processing_real_banner_title">محرك التعديل الثنائي يعمل الآن</string>
+    <string name="processing_real_banner_body">جاري تعديل الموارد وDEX وXML وإعادة البناء والتوقيع الرقمي V1/V2/V3 محلياً على جهازك.</string>
     <string name="processing_pipeline_stages">مراحل التنفيذ</string>
     <string name="processing_console_logs">سجل التنفيذ</string>
     <string name="processing_view_results">عرض النتائج</string>
@@ -205,6 +216,7 @@
     <string name="settings_privacy_body">• يتم فحص ملفات APK محلياً بالكامل داخل مجلدات معزولة.\n• لا يتم رفع ملفات APK الأصلية إلى أي خادم أبداً.\n• لا يتم جمع بيانات اعتماد أو معلومات شخصية من التطبيقات.\n• تخضع الوصفات لتحقق صارم من البنية وبصمة SHA-256 ولا يتم تنفيذ أي نصوص برمجية عشوائية.</string>
     <string name="settings_section_about">حول التطبيق</string>
     <string name="settings_about_version">الإصدار %1$s (%2$d)</string>
-    <string name="settings_about_engine">محرك التعديل: واجهة الأساس + المزوّد التجريبي</string>
+    <string name="settings_about_engine">محرك التعديل: المحرك الثنائي الحقيقي (ARSCLib + Smali + Apksig)</string>
+    <string name="settings_about_engine_mock">محرك التعديل: واجهة الأساس + المزوّد التجريبي</string>
     <string name="settings_about_repo">مستودع المشروع</string>
 </resources>

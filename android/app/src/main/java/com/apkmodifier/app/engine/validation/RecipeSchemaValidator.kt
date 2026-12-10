@@ -10,10 +10,13 @@ sealed interface RecipeValidationResult {
 
 object RecipeSchemaValidator {
 
-    private const val SUPPORTED_SCHEMA_VERSION = 1
+    private val SUPPORTED_SCHEMA_VERSIONS = 1..2
     private const val MAX_OPERATIONS = 50
     private val ID_REGEX = Regex("^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
     private val SHA256_REGEX = Regex("^[a-fA-F0-9]{64}$")
+    private val OBFUSCATE_PREFIX_REGEX = Regex("^[a-zA-Z_][a-zA-Z0-9_]{0,15}$")
+    private val DEX_PATH_REGEX = Regex("^classes[0-9]*\\.dex$")
+    private val PARAM_KEY_REGEX = Regex("^[a-z][a-z0-9_]{1,40}$")
 
     private val FORBIDDEN_EXECUTION_PATTERNS = listOf(
         "runtime.getruntime",
@@ -22,7 +25,9 @@ object RecipeSchemaValidator {
         "/bin/sh",
         "su -c",
         "dexclassloader",
-        "eval("
+        "eval(",
+        "<script",
+        "javascript:"
     )
 
     private val FORBIDDEN_BYPASS_KEYWORDS = listOf(
@@ -38,11 +43,11 @@ object RecipeSchemaValidator {
     fun validate(recipe: ModificationRecipe): RecipeValidationResult {
         val errors = mutableListOf<String>()
 
-        if (recipe.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
-            errors += "Unsupported schema version ${recipe.schemaVersion}; expected $SUPPORTED_SCHEMA_VERSION."
+        if (recipe.schemaVersion !in SUPPORTED_SCHEMA_VERSIONS) {
+            errors += "Unsupported schema version ${recipe.schemaVersion}; expected 1 or 2."
         }
-        if (recipe.engineMinVersion < 1) {
-            errors += "Invalid engineMinVersion: ${recipe.engineMinVersion}."
+        if (recipe.engineMinVersion !in 1..2) {
+            errors += "Unsupported engineMinVersion: ${recipe.engineMinVersion}."
         }
         if (!ID_REGEX.matches(recipe.modificationId)) {
             errors += "Invalid modificationId format: '${recipe.modificationId}'."
@@ -54,6 +59,13 @@ object RecipeSchemaValidator {
             errors += "Recipe must declare at least one operation."
         } else if (recipe.operations.size > MAX_OPERATIONS) {
             errors += "Recipe exceeds maximum allowed operations ($MAX_OPERATIONS)."
+        }
+
+        recipe.parameters.forEachIndexed { idx, param ->
+            if (!PARAM_KEY_REGEX.matches(param.key)) {
+                errors += "Parameter[$idx] invalid key '${param.key}'."
+            }
+            checkPayloadSafety("Parameter[$idx]", "${param.label} ${param.defaultValue}", errors)
         }
 
         recipe.operations.forEachIndexed { index, operation ->
@@ -87,11 +99,28 @@ object RecipeSchemaValidator {
                 }
                 checkPayloadSafety(prefix, "${operation.nodePath} ${operation.attribute} ${operation.newValue}", errors)
             }
+            is RecipeOperation.XmlInsert -> {
+                if (!path.startsWith("res/") || !path.endsWith(".xml")) {
+                    errors += "$prefix XML_INSERT targetPath must be inside res/ and end with .xml."
+                }
+                if (operation.xmlSnippet.isBlank() || operation.xmlSnippet.length > 4096) {
+                    errors += "$prefix XML_INSERT snippet length out of allowed range."
+                }
+                checkPayloadSafety(prefix, "${operation.parentPath} ${operation.xmlSnippet}", errors)
+            }
             is RecipeOperation.ResourceReplace -> {
                 if (!path.startsWith("res/")) {
                     errors += "$prefix RESOURCE_REPLACE targetPath must start with res/."
                 }
                 checkPayloadSafety(prefix, "${operation.resourceKey} ${operation.payloadPreview}", errors)
+            }
+            is RecipeOperation.ResourceObfuscate -> {
+                if (path != "resources.arsc") {
+                    errors += "$prefix RESOURCE_OBFUSCATE targetPath must be resources.arsc."
+                }
+                if (!OBFUSCATE_PREFIX_REGEX.matches(operation.prefix)) {
+                    errors += "$prefix RESOURCE_OBFUSCATE invalid identifier prefix '${operation.prefix}'."
+                }
             }
             is RecipeOperation.ManifestEdit -> {
                 if (path != "AndroidManifest.xml") {
@@ -99,11 +128,23 @@ object RecipeSchemaValidator {
                 }
                 checkPayloadSafety(prefix, "${operation.elementTag} ${operation.attribute} ${operation.value}", errors)
             }
+            is RecipeOperation.ManifestAddComponent -> {
+                if (path != "AndroidManifest.xml") {
+                    errors += "$prefix MANIFEST_ADD_COMPONENT targetPath must be AndroidManifest.xml."
+                }
+                checkPayloadSafety(prefix, "${operation.componentName} ${operation.authorities.orEmpty()}", errors)
+            }
             is RecipeOperation.SmaliPatch -> {
                 if (!path.startsWith("smali") || !path.endsWith(".smali")) {
                     errors += "$prefix SMALI_PATCH targetPath must start with smali and end with .smali."
                 }
                 checkPayloadSafety(prefix, "${operation.methodSignature} ${operation.findPattern} ${operation.replaceWith}", errors)
+            }
+            is RecipeOperation.DexInject -> {
+                if (!DEX_PATH_REGEX.matches(path)) {
+                    errors += "$prefix DEX_INJECT targetPath must match classes[N].dex."
+                }
+                checkPayloadSafety(prefix, operation.hookTarget, errors)
             }
             is RecipeOperation.AssetReplace -> {
                 if (!path.startsWith("assets/")) {

@@ -25,6 +25,35 @@ enum class ModificationCategory {
 }
 
 @Serializable
+enum class ParameterInputType {
+    @SerialName("text")
+    TEXT,
+
+    @SerialName("color_hex")
+    COLOR_HEX,
+
+    @SerialName("image_asset")
+    IMAGE_ASSET,
+
+    @SerialName("boolean")
+    BOOLEAN,
+
+    @SerialName("select")
+    SELECT
+}
+
+@Serializable
+data class RecipeParameterSpec(
+    val key: String,
+    val label: String,
+    val type: ParameterInputType,
+    val defaultValue: String,
+    val helperText: String? = null,
+    val required: Boolean = true,
+    val options: List<String> = emptyList()
+)
+
+@Serializable
 data class PreviewCardSpec(
     val title: String,
     val subtitle: String,
@@ -46,6 +75,27 @@ data class CompatibilityRules(
 )
 
 @Serializable
+enum class DexTemplateId {
+    @SerialName("STARTUP_TOAST")
+    STARTUP_TOAST,
+
+    @SerialName("VPN_GUARD_PROVIDER")
+    VPN_GUARD_PROVIDER,
+
+    @SerialName("ENV_HARDENING_PROVIDER")
+    ENV_HARDENING_PROVIDER
+}
+
+@Serializable
+enum class ManifestComponentType {
+    @SerialName("provider")
+    PROVIDER,
+
+    @SerialName("uses-permission")
+    USES_PERMISSION
+}
+
+@Serializable
 sealed interface RecipeOperation {
     val targetPath: String
     val description: String
@@ -61,12 +111,32 @@ sealed interface RecipeOperation {
     ) : RecipeOperation
 
     @Serializable
+    @SerialName("XML_INSERT")
+    data class XmlInsert(
+        override val targetPath: String,
+        val parentPath: String,
+        val afterId: String? = null,
+        val xmlSnippet: String,
+        val ensureResourceIds: List<String> = emptyList(),
+        override val description: String
+    ) : RecipeOperation
+
+    @Serializable
     @SerialName("RESOURCE_REPLACE")
     data class ResourceReplace(
         override val targetPath: String,
         val resourceType: String,
         val resourceKey: String,
         val payloadPreview: String,
+        override val description: String
+    ) : RecipeOperation
+
+    @Serializable
+    @SerialName("RESOURCE_OBFUSCATE")
+    data class ResourceObfuscate(
+        override val targetPath: String = "resources.arsc",
+        val prefix: String = "am_",
+        val renameFiles: Boolean = false,
         override val description: String
     ) : RecipeOperation
 
@@ -81,12 +151,33 @@ sealed interface RecipeOperation {
     ) : RecipeOperation
 
     @Serializable
+    @SerialName("MANIFEST_ADD_COMPONENT")
+    data class ManifestAddComponent(
+        override val targetPath: String = "AndroidManifest.xml",
+        val componentType: ManifestComponentType,
+        val componentName: String,
+        val authorities: String? = null,
+        val exported: Boolean = false,
+        val initOrder: Int? = null,
+        override val description: String
+    ) : RecipeOperation
+
+    @Serializable
     @SerialName("SMALI_PATCH")
     data class SmaliPatch(
         override val targetPath: String,
         val methodSignature: String,
         val findPattern: String,
         val replaceWith: String,
+        override val description: String
+    ) : RecipeOperation
+
+    @Serializable
+    @SerialName("DEX_INJECT")
+    data class DexInject(
+        override val targetPath: String = "classes.dex",
+        val templateId: DexTemplateId,
+        val hookTarget: String,
         override val description: String
     ) : RecipeOperation
 
@@ -118,8 +209,9 @@ data class ModificationMetadata(
     val warnings: List<String>,
     val limitations: List<String>,
     val tutorialUrl: String? = null,
-    val tutorialStatus: String = "PENDING_PHASE_2",
+    val tutorialStatus: String = "AVAILABLE",
     val previewScreenshots: List<PreviewCardSpec> = emptyList(),
+    val parameters: List<RecipeParameterSpec> = emptyList(),
     val recipeSha256: String,
     val updatedAt: String
 )
@@ -133,6 +225,7 @@ data class ModificationRecipe(
     val sha256: String,
     val compatibility: CompatibilityRules,
     val operations: List<RecipeOperation>,
+    val parameters: List<RecipeParameterSpec> = emptyList(),
     val requiredDependencies: List<String> = emptyList(),
     val verificationChecks: List<String> = emptyList()
 )

@@ -113,4 +113,44 @@ class RecipeSchemaValidatorTest {
         val emptyOps = validBaseRecipe(emptyList())
         assertTrue(RecipeSchemaValidator.validate(emptyOps) is RecipeValidationResult.Invalid)
     }
+
+    @Test
+    fun `validates new declarative Phase 2 operations and rejects script injection`() {
+        val validPhase2 = validBaseRecipe(
+            listOf(
+                RecipeOperation.XmlInsert(
+                    targetPath = "res/layout/exo_playback_control_view.xml",
+                    parentPath = "LinearLayout",
+                    afterId = "exo_play",
+                    xmlSnippet = "<ImageButton android:id=\"@id/exo_rew\" />",
+                    description = "Insert rewind button"
+                ),
+                RecipeOperation.ResourceObfuscate(
+                    targetPath = "resources.arsc",
+                    prefix = "am_",
+                    renameFiles = false,
+                    description = "Obfuscate ARSC keys"
+                ),
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = com.apkmodifier.app.engine.model.DexTemplateId.STARTUP_TOAST,
+                    hookTarget = "launcher_or_application",
+                    description = "Startup toast"
+                )
+            )
+        )
+        assertTrue(RecipeSchemaValidator.validate(validPhase2) is RecipeValidationResult.Valid)
+
+        val scriptAttempt = validBaseRecipe(
+            listOf(
+                RecipeOperation.XmlInsert(
+                    targetPath = "res/layout/test.xml",
+                    parentPath = "root",
+                    xmlSnippet = "<script>alert(1)</script>",
+                    description = "Script injection"
+                )
+            )
+        )
+        assertTrue(RecipeSchemaValidator.validate(scriptAttempt) is RecipeValidationResult.Invalid)
+    }
 }

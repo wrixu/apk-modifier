@@ -129,4 +129,85 @@ class CatalogApiServiceIntegrationTest {
         assertEquals("POST", recorded.method)
         assertTrue(recorded.path!!.endsWith("api/v1/compatibility"))
     }
+
+    @Test
+    fun `deserializes Phase 2 parameters, XML_INSERT, DEX_INJECT, and RESOURCE_OBFUSCATE`() = runTest {
+        val phase2Payload = """
+            {
+              "success": true,
+              "data": {
+                "schemaVersion": 1,
+                "modificationId": "exoplayer-controlbar-logo",
+                "recipeVersion": "2.0.0",
+                "engineMinVersion": 2,
+                "sha256": "${"b".repeat(64)}",
+                "compatibility": {
+                  "targetPackages": ["*"],
+                  "supportedVersionsLabel": "Any ExoPlayer build",
+                  "minAndroidSdk": 26,
+                  "requiresResourcesArsc": true,
+                  "requiresDex": false,
+                  "requiredFiles": ["AndroidManifest.xml", "resources.arsc"]
+                },
+                "parameters": [
+                  {
+                    "key": "logo_image",
+                    "label": "Control Bar Icon (PNG)",
+                    "type": "image_asset",
+                    "defaultValue": "BUILTIN_WATERMARK_BADGE",
+                    "helperText": "Select PNG logo",
+                    "required": false,
+                    "options": []
+                  }
+                ],
+                "operations": [
+                  {
+                    "type": "XML_INSERT",
+                    "targetPath": "res/layout/exo_playback_control_view.xml",
+                    "parentPath": "LinearLayout",
+                    "afterId": "exo_pause",
+                    "xmlSnippet": "<ImageView android:src=\"@drawable/am_bar_logo\" />",
+                    "ensureResourceIds": ["drawable:am_bar_logo"],
+                    "description": "Insert bar logo"
+                  },
+                  {
+                    "type": "DEX_INJECT",
+                    "targetPath": "classes.dex",
+                    "templateId": "STARTUP_TOAST",
+                    "hookTarget": "launcher_or_application",
+                    "description": "Inject toast"
+                  },
+                  {
+                    "type": "RESOURCE_OBFUSCATE",
+                    "targetPath": "resources.arsc",
+                    "prefix": "am_",
+                    "renameFiles": false,
+                    "description": "Obfuscate ARSC"
+                  }
+                ]
+              },
+              "meta": {
+                "apiVersion": "2.0.0",
+                "catalogVersion": "2026.12.2",
+                "generatedAt": "2026-12-10T17:00:00Z"
+              },
+              "error": null
+            }
+        """.trimIndent()
+
+        server.enqueue(MockResponse().setResponseCode(200).setBody(phase2Payload))
+
+        val api = NetworkClientFactory.createCatalogApi(
+            baseUrl = server.url("/").toString(),
+            okHttpClient = OkHttpClient()
+        )
+        val resp = api.getModificationRecipe("exoplayer-controlbar-logo")
+        assertTrue(resp.success)
+        val recipe = resp.data!!
+        assertEquals(1, recipe.parameters.size)
+        assertEquals(3, recipe.operations.size)
+        assertTrue(recipe.operations[0] is RecipeOperation.XmlInsert)
+        assertTrue(recipe.operations[1] is RecipeOperation.DexInject)
+        assertTrue(recipe.operations[2] is RecipeOperation.ResourceObfuscate)
+    }
 }

@@ -82,8 +82,15 @@ fun ProcessingScreen(
         ) {
             item {
                 EngineFoundationBanner(
-                    title = stringResource(R.string.processing_mock_banner_title),
-                    body = stringResource(R.string.processing_mock_banner_body)
+                    isRealEngine = !p.isSimulatedProvider,
+                    title = stringResource(
+                        if (p.isSimulatedProvider) R.string.processing_mock_banner_title
+                        else R.string.processing_real_banner_title
+                    ),
+                    body = stringResource(
+                        if (p.isSimulatedProvider) R.string.processing_mock_banner_body
+                        else R.string.processing_real_banner_body
+                    )
                 )
             }
 
@@ -168,7 +175,7 @@ fun ProcessingScreen(
                                 color = when {
                                     line.contains("[ERROR]") || line.contains("[SECURITY]") -> MaterialTheme.colorScheme.error
                                     line.contains("[SIMULATION]") -> ext.warning
-                                    line.contains("[DONE]") -> ext.success
+                                    line.contains("[DONE]") || line.contains("[SIGN]") -> ext.success
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                             )

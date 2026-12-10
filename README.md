@@ -2,10 +2,10 @@
 
 **APK Modifier** is a modular Android developer tool and backend catalog platform built to automate Android APK customizations through validated, declarative modification recipes.
 
-> **Project Phase Notice (Phase 1 — Foundation):**
-> This repository delivers the complete Android application architecture, dark-first Material 3 UI, Storage Access Framework (SAF) APK selection, local APK metadata analysis, Room/DataStore offline caching, multilingual localization (English, Arabic with full RTL, French), live Vercel TypeScript REST API, and the modular **Recipe Engine Foundation**.
+> **Project Phase Notice (Phase 2 — On-Device Binary Patch Engine):**
+> This repository delivers the complete Android application with an audited, strictly schema-validated **Real On-Device Binary APK Patching & Signing Engine** (`RealPatchEngine`, `ARSCLib`, AOSP `smali`/`dexlib2`, AOSP `apksig` V1/V2/V3, and BouncyCastle local RSA-2048 workbench signing), alongside a live Vercel TypeScript REST API (`v2.0.0`) housing all 16 declarative recipes (covering all 12 `App Web Vortex` tutorials plus core Android workbench customizations).
 >
-> The binary APK patching engine (XML/Smali/Manifest/Asset binary rewriting and APK re-signing) is intentionally **not** implemented in Phase 1 and uses a clearly labeled `MockPatchEngine` preview provider. No APK file is altered or falsely reported as patched.
+> Security boundary: `RealPatchEngine` strictly forbids arbitrary remote code, scripts, or DEX blobs; `DEX_INJECT` accepts only audited local templates compiled from source (`STARTUP_TOAST`, `VPN_GUARD_PROVIDER`, `ENV_HARDENING_PROVIDER`), original APKs never leave the device, and no payment/auth/DRM bypasses are included. (`MockPatchEngine` remains available for offline preview/test verification.)
 
 ---
 
@@ -30,19 +30,23 @@ apk-modifier/
 
 ---
 
-## Key Features Implemented (Phase 1)
+## Key Features Implemented (Phase 2)
 
 ### Android Application (`android/`)
-- **7 Complete Screens:** Home, Modification Library, Modification Details, APK Analysis, 7-Stage Processing Pipeline, Results & History, and Settings.
+- **7 Complete Screens:** Home, Modification Library, Modification Details (with interactive parameter editors for text, hex colors + swatches, booleans, options, and SAF image pickers), APK Analysis, 7-Stage Processing Pipeline, Results & History (with real signed APK export/share/install handoff), and Settings.
+- **Audited Binary Patch Engine (`engine/impl/patcher/`):**
+  - **Binary XML & Manifest Editing (`BinaryXmlEditor`):** Modifies binary `AndroidManifest.xml` and `res/**/*.xml` layouts (`XML_EDIT`, `XML_INSERT`, `MANIFEST_EDIT`, `MANIFEST_ADD_COMPONENT`) using `ARSCLib`.
+  - **ARSC Resources & Image Assets (`BinaryResourceEditor`):** Updates/inserts `resources.arsc` (`color`, `string`, `integer`, `id`, `drawable`) entries, injects SAF-imported user PNGs or pure-JVM generated icons/watermarks, and performs safe resource identifier obfuscation (`RESOURCE_OBFUSCATE`).
+  - **Audited Smali/DEX Injection (`DexPatchEngine`):** Uses AOSP `smali` + `dexlib2` to compile audited local DEX templates (`STARTUP_TOAST`, `VPN_GUARD_PROVIDER`, `ENV_HARDENING_PROVIDER`) and inject lifecycle hooks without external `.dex`/`.so` blobs.
+  - **Local Keystore & V1/V2/V3 Signing (`ApkSigningService`):** Generates and stores an isolated local PKCS12 RSA-2048 certificate via BouncyCastle, aligns `resources.arsc` uncompressed (`ZipEntry.STORED` for Android 11+), signs with AOSP `apksig` (`v1` + `v2` + `v3`), and verifies signature integrity before export.
 - **Dark-First Developer Aesthetic:** Custom Obsidian Workbench Material 3 palette with Light and System theme support, responsive phone/tablet layouts (`NavigationBar` + `NavigationRail`), and monospace technical typography.
 - **Local APK Selection & Analysis:** Storage Access Framework (`OpenDocument`) import into isolated app storage, `PackageManager` + ZIP archive inspection (package name, label, version name/code, file size, `minSdk` / `targetSdk`, certificate SHA-256 & signing scheme, DEX count, native ABIs, and SHA-256 digest).
 - **Online & Offline Architecture:** Room database (`recent_apks`, `cached_modifications`, `processing_history`), DataStore Preferences, WorkManager background sync & cleanup, and offline recipe package downloads verified with SHA-256 and strict schema validation.
 - **Multilingual & Full RTL Support:** Complete string externalization for English (`en`), Arabic (`ar` with automatic RTL layout direction), and French (`fr`).
-- **Recipe Engine Foundation:** UI-independent `ApkAnalyzer`, `CompatibilityChecker`, `PatchEngine`, `RecipeSchemaValidator`, and clearly flagged `MockPatchEngine` across all 7 canonical stages.
 
 ### Backend API (`backend/`)
-- Hosted on Vercel using Next.js App Router + TypeScript + Zod strict schema validation.
-- Endpoints for catalog discovery, modification details, checksummed recipe downloads, package compatibility checks, and update polling.
+- Hosted on Vercel using Next.js App Router + TypeScript + Zod strict schema validation (`API v2.0.0`, Catalog `2026.12.2`).
+- Manages 16 validated declarative recipes (all 12 `App Web Vortex` tutorials plus 4 core workbench recipes) with interactive parameter definitions (`parameters`), compatibility rules, checksummed recipe downloads, and update polling.
 - **Privacy Guarantee:** Original APK binaries are never uploaded or accepted by the backend.
 
 ---

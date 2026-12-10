@@ -1,0 +1,600 @@
+package com.apkmodifier.app
+
+import com.android.apksig.ApkVerifier
+import com.android.tools.smali.dexlib2.DexFileFactory
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.apkmodifier.app.engine.impl.ApkArchiveInspector
+import com.apkmodifier.app.engine.impl.patcher.ApkSigningService
+import com.apkmodifier.app.engine.impl.patcher.BinaryResourceEditor
+import com.apkmodifier.app.engine.impl.patcher.BinaryXmlEditor
+import com.apkmodifier.app.engine.impl.patcher.DexPatchEngine
+import com.apkmodifier.app.engine.impl.patcher.RealPatchEngine
+import com.apkmodifier.app.engine.model.ApkAnalysisResult
+import com.apkmodifier.app.engine.model.ApkAnalysisStatus
+import com.apkmodifier.app.engine.model.ApkSignatureInfo
+import com.apkmodifier.app.engine.model.CompatibilityRules
+import com.apkmodifier.app.engine.model.DexTemplateId
+import com.apkmodifier.app.engine.model.ManifestComponentType
+import com.apkmodifier.app.engine.model.ModificationRecipe
+import com.apkmodifier.app.engine.model.ParameterInputType
+import com.apkmodifier.app.engine.model.PatchExecutionResult
+import com.apkmodifier.app.engine.model.ProcessingEvent
+import com.apkmodifier.app.engine.model.RecipeOperation
+import com.apkmodifier.app.engine.model.RecipeParameterSpec
+import com.reandroid.apk.ApkModule
+import com.reandroid.archive.ByteInputSource
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
+import com.reandroid.arsc.chunk.xml.ResXmlDocument
+import com.reandroid.arsc.value.ResValue
+import com.reandroid.arsc.value.ValueType
+import com.reandroid.graphics.AndroidColor
+import com.reandroid.xml.XMLFactory
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
+class RealPatchEngineIntegrationTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private fun buildValidSampleApk(targetPkg: String = "com.demo.player"): Pair<File, ApkAnalysisResult> {
+        val rawApkFile = tempFolder.newFile("sample_unsigned.apk")
+        val signedApkFile = tempFolder.newFile("sample_input.apk")
+        val smaliWorkDir = tempFolder.newFolder("smali_build_${System.nanoTime()}")
+
+        val module = ApkModule()
+        val table = com.reandroid.arsc.chunk.TableBlock()
+        module.setTableBlock(table)
+        val pkg = table.newPackage(0x7f, targetPkg)
+        BinaryXmlEditor.ensureFramework(module)
+
+        // Core resources matching AppCreator24 / ExoPlayer / Android tutorials
+        pkg.getOrCreate("", "string", "app_name").setValueAsString("Demo Player")
+        pkg.getOrCreate("", "color", "accent_material_light")
+            .setValueAsColor(AndroidColor.parseHex("#FF195927"))
+        pkg.getOrCreate("", "id", "exo_play").setValueAsBoolean(false)
+        pkg.getOrCreate("", "id", "exo_pause").setValueAsBoolean(false)
+        pkg.getOrCreate("", "id", "bottom_menu").setValueAsBoolean(false)
+
+        // Manifest with launcher MainActivity + AppCreator24-style .t_video_playerjs activity
+        val manifestXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+                package="$targetPkg"
+                android:versionCode="21"
+                android:versionName="9.8">
+                <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+                <application android:label="@string/app_name">
+                    <activity android:name=".MainActivity" android:exported="true">
+                        <intent-filter>
+                            <action android:name="android.intent.action.MAIN" />
+                            <category android:name="android.intent.category.LAUNCHER" />
+                        </intent-filter>
+                    </activity>
+                    <activity android:name=".t_video_playerjs" android:exported="false" />
+                </application>
+            </manifest>
+        """.trimIndent()
+        val manifest = AndroidManifestBlock()
+        manifest.packageBlock = pkg
+        manifest.parse(XMLFactory.newPullParser(manifestXml))
+        manifest.fixNamespaces()
+        manifest.autoSetAttributeNames()
+        manifest.refreshFull()
+        module.setManifest(manifest)
+
+        // Compiled ExoPlayer control bar layout
+        val exoControlXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                android:orientation="horizontal"
+                android:background="#CC757575"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <ImageButton android:id="@id/exo_play" android:layout_width="48.0dip" android:layout_height="48.0dip" />
+                <ImageButton android:id="@id/exo_pause" android:layout_width="48.0dip" android:layout_height="48.0dip" />
+            </LinearLayout>
+        """.trimIndent()
+        compileLayoutIntoModule(module, pkg, "res/layout/exo_playback_control_view.xml", "exo_playback_control_view", exoControlXml)
+
+        // Compiled ExoPlayer overlay layout (for watermark tutorial)
+        val tVideoExoXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+                <LinearLayout android:id="@id/bottom_menu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </FrameLayout>
+        """.trimIndent()
+        compileLayoutIntoModule(module, pkg, "res/layout/t_video_exoplayer.xml", "t_video_exoplayer", tVideoExoXml)
+
+        // Compile real classes.dex with MainActivity extending android.app.Activity
+        val pkgPath = targetPkg.replace('.', '/')
+        val mainActivitySmali = """
+            .class public L$pkgPath/MainActivity;
+            .super Landroid/app/Activity;
+            .source "MainActivity.java"
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Landroid/app/Activity;-><init>()V
+                return-void
+            .end method
+
+            .method protected onCreate(Landroid/os/Bundle;)V
+                .locals 0
+                invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+                return-void
+            .end method
+        """.trimIndent()
+        val dexBytes = DexPatchEngine.assembleSmaliToDex(
+            listOf("MainActivity.smali" to mainActivitySmali),
+            smaliWorkDir,
+            "sample_main"
+        )
+        module.zipEntryMap.add(ByteInputSource(dexBytes, "classes.dex"))
+
+        module.tableBlock?.refreshFull()
+        module.keepTableBlockChanges()
+        module.keepManifestChanges()
+        module.uncompressedFiles.addPath("resources.arsc")
+        module.getInputSource("resources.arsc")?.isUncompressed = true
+        module.writeApk(rawApkFile)
+        module.close()
+
+        val signer = ApkSigningService(null)
+        signer.signApk(rawApkFile, signedApkFile, 26)
+
+        // Verify built sample APK has resources.arsc and all entries before running engine
+        val zipEntries = ZipFile(signedApkFile).use { z -> z.entries().toList().map { "${it.name}:${it.size}:m=${it.method}" } }
+        val verifyBuilt = ApkModule.loadApkFile(signedApkFile)
+        val pkgListDesc = verifyBuilt.tableBlock?.listPackages()?.map { p ->
+            "${p.id}:${p.name}:types=${p.types.asSequence().map { it.name }.toList()}:entries=${p.resources.asSequence().map { "${it.type}/${it.name}" }.toList()}"
+        }.orEmpty()
+        val builtMain = verifyBuilt.androidManifest?.mainActivityClassName
+        val builtDex = verifyBuilt.listDexFiles().map { "${it.name}(alias=${it.alias},len=${it.length})" }
+        verifyBuilt.close()
+        require(pkgListDesc.any { it.contains("app_name") }) {
+            "Sample APK missing app_name! zip=$zipEntries, pkgs=$pkgListDesc, mainAct=$builtMain, dex=$builtDex"
+        }
+
+        val summary = ApkArchiveInspector.inspect(signedApkFile)
+        val analysis = ApkAnalysisResult(
+            id = "test-apk-${System.nanoTime()}",
+            fileName = "demo_player.apk",
+            localFilePath = signedApkFile.absolutePath,
+            sourceUri = null,
+            fileSizeBytes = signedApkFile.length(),
+            fileSha256 = summary.fileSha256,
+            packageName = targetPkg,
+            appLabel = "Demo Player",
+            versionName = "9.8",
+            versionCode = 21L,
+            minSdk = 26,
+            targetSdk = 34,
+            signatureInfo = ApkSignatureInfo(true, "V1 + V2 + V3"),
+            hasAndroidManifest = true,
+            hasResourcesArsc = true,
+            dexCount = 1,
+            archiveEntryCount = summary.archiveEntryCount,
+            nativeAbis = emptyList(),
+            permissions = emptyList(),
+            status = ApkAnalysisStatus.ANALYZED,
+            analyzedAtEpochMs = System.currentTimeMillis()
+        )
+        return signedApkFile to analysis
+    }
+
+    private fun compileLayoutIntoModule(
+        module: ApkModule,
+        pkg: com.reandroid.arsc.chunk.PackageBlock,
+        path: String,
+        key: String,
+        rawXml: String
+    ) {
+        val doc = ResXmlDocument()
+        doc.packageBlock = pkg
+        doc.parse(XMLFactory.newPullParser(rawXml))
+        doc.fixNamespaces()
+        doc.autoSetAttributeNames()
+        doc.refreshFull()
+        BinaryResourceEditor.putFileResource(
+            apkModule = module,
+            zipPath = path,
+            resourceType = "layout",
+            resourceKey = key,
+            bytes = doc.bytes,
+            overwriteExisting = true
+        )
+    }
+
+    private fun createEngine(): RealPatchEngine {
+        val exportsDir = tempFolder.newFolder("exports_${System.nanoTime()}")
+        val keystoreFile = File(tempFolder.newFolder("ks_${System.nanoTime()}"), "wb.p12")
+        return RealPatchEngine(
+            exportsDirectory = exportsDir,
+            signingService = ApkSigningService(keystoreFile)
+        )
+    }
+
+    @Test
+    fun `executes startup toast, network shield, vpn guard, manifest orientation, and signs valid APK`() = runTest {
+        val (_, analysis) = buildValidSampleApk("com.demo.player")
+        val engine = createEngine()
+        val workDir = tempFolder.newFolder("work_dex")
+
+        val recipe = ModificationRecipe(
+            schemaVersion = 1,
+            modificationId = "combined-core-patch",
+            recipeVersion = "2.0.0",
+            engineMinVersion = 2,
+            sha256 = "a".repeat(64),
+            compatibility = CompatibilityRules(
+                targetPackages = listOf("*"),
+                minAndroidSdk = 26,
+                requiresResourcesArsc = true,
+                requiresDex = true,
+                requiredFiles = listOf("AndroidManifest.xml", "resources.arsc", "classes.dex")
+            ),
+            parameters = listOf(
+                RecipeParameterSpec("toast_message", "Toast", ParameterInputType.TEXT, "Default Toast"),
+                RecipeParameterSpec("cleartext_permitted", "Cleartext", ParameterInputType.BOOLEAN, "false"),
+                RecipeParameterSpec("orientation", "Orientation", ParameterInputType.SELECT, "sensorLandscape")
+            ),
+            operations = listOf(
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = DexTemplateId.STARTUP_TOAST,
+                    hookTarget = "launcher_or_application",
+                    description = "Inject toast hook"
+                ),
+                RecipeOperation.ResourceReplace(
+                    targetPath = "res/xml/network_security_config.xml",
+                    resourceType = "xml",
+                    resourceKey = "network_security_config",
+                    payloadPreview = "<network-security-config><base-config cleartextTrafficPermitted=\"{{cleartext_permitted}}\"><trust-anchors><certificates src=\"system\" /></trust-anchors></base-config></network-security-config>",
+                    description = "Write NSC"
+                ),
+                RecipeOperation.ManifestEdit(
+                    elementTag = "application",
+                    attribute = "android:usesCleartextTraffic",
+                    value = "{{cleartext_permitted}}",
+                    description = "Disable cleartext"
+                ),
+                RecipeOperation.ManifestEdit(
+                    elementTag = "application",
+                    attribute = "android:networkSecurityConfig",
+                    value = "@xml/network_security_config",
+                    description = "Attach NSC"
+                ),
+                RecipeOperation.ManifestEdit(
+                    elementTag = "activity[@name='t_video_playerjs']",
+                    attribute = "android:screenOrientation",
+                    value = "{{orientation}}",
+                    description = "Force sensorLandscape"
+                ),
+                RecipeOperation.ManifestAddComponent(
+                    componentType = ManifestComponentType.USES_PERMISSION,
+                    componentName = "android.permission.ACCESS_NETWORK_STATE",
+                    description = "Network state perm"
+                ),
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = DexTemplateId.VPN_GUARD_PROVIDER,
+                    hookTarget = "provider",
+                    description = "VPN guard provider"
+                ),
+                RecipeOperation.ManifestAddComponent(
+                    componentType = ManifestComponentType.PROVIDER,
+                    componentName = "{{PACKAGE_NAME}}.ApkModifierVpnGuardProvider",
+                    authorities = "{{PACKAGE_NAME}}.apkmodifier.vpnguard",
+                    exported = false,
+                    initOrder = 19999999,
+                    description = "Register VPN provider"
+                )
+            )
+        )
+
+        val events = engine.execute(
+            apkAnalysis = analysis,
+            recipe = recipe,
+            modificationTitle = "Combined Binary Patch",
+            workingDirectory = workDir,
+            userParameters = mapOf(
+                "toast_message" to "Hello from App Web Vortex!",
+                "cleartext_permitted" to "false",
+                "orientation" to "sensorLandscape",
+                "vpn_warning_text" to "Disconnect VPN please"
+            )
+        ).toList()
+
+        val result = events.filterIsInstance<ProcessingEvent.Completed>().single().result
+        assertTrue("Expected Success but got $result", result is PatchExecutionResult.Success)
+        val success = result as PatchExecutionResult.Success
+        assertFalse(success.isSimulated)
+        val outApk = File(success.outputApkPath)
+        assertTrue(outApk.exists())
+
+        // Verify signature V1/V2/V3 with official apksig verifier
+        val verifyRes = ApkVerifier.Builder(outApk).setMinCheckedPlatformVersion(26).build().verify()
+        assertTrue("Output APK failed signature check: ${verifyRes.allErrors}", verifyRes.isVerified)
+        assertTrue(verifyRes.isVerifiedUsingV2Scheme)
+        assertTrue(verifyRes.isVerifiedUsingV3Scheme)
+
+        // Verify resources.arsc is uncompressed (Android R+ install requirement)
+        ZipFile(outApk).use { zip ->
+            val arscEntry = zip.getEntry("resources.arsc")
+            assertNotNull(arscEntry)
+            assertEquals(ZipEntry.STORED, arscEntry.method)
+            assertNotNull(zip.getEntry("res/xml/network_security_config.xml"))
+        }
+
+        // Verify manifest attributes & provider
+        val outModule = ApkModule.loadApkFile(outApk)
+        val manifest = outModule.androidManifest
+        assertTrue(manifest.usesPermissions.contains("android.permission.ACCESS_NETWORK_STATE"))
+        val jsActivity = manifest.listActivities().first {
+            AndroidManifestBlock.getAndroidNameValue(it).orEmpty().contains("t_video_playerjs")
+        }
+        val orientationAttr = jsActivity.searchAttributeByName("screenOrientation")
+        assertEquals(6, orientationAttr.data) // 6 == sensorLandscape
+
+        val providers = manifest.applicationElement.listElements("provider")
+        assertTrue(providers.any {
+            AndroidManifestBlock.getAndroidNameValue(it) == "com.demo.player.ApkModifierVpnGuardProvider"
+        })
+        outModule.close()
+
+        // Verify DEX contains MainActivity hook, ToastHook + message, and VpnGuardProvider
+        val dexContainer = DexFileFactory.loadDexContainer(outApk, Opcodes.forApi(26))
+        val allClasses = dexContainer.dexEntryNames.flatMap { name ->
+            dexContainer.getEntry(name)!!.dexFile.classes
+        }
+        assertTrue(allClasses.any { it.type == "Lcom/apkmodifier/runtime/ApkModifierToastHook;" })
+        assertTrue(allClasses.any { it.type == "Lcom/demo/player/ApkModifierVpnGuardProvider;" })
+
+        val toastClass = allClasses.first { it.type == "Lcom/apkmodifier/runtime/ApkModifierToastHook;" }
+        val toastStrings = toastClass.methods.first { it.name == "show" }
+            .implementation!!.instructions
+            .filter { it.opcode == Opcode.CONST_STRING }
+            .map { (it as ReferenceInstruction).reference.toString() }
+        assertTrue(toastStrings.contains("Hello from App Web Vortex!"))
+
+        val mainActivity = allClasses.first { it.type == "Lcom/demo/player/MainActivity;" }
+        val invokedRefs = mainActivity.methods.first { it.name == "onCreate" }
+            .implementation!!.instructions
+            .filterIsInstance<ReferenceInstruction>()
+            .map { it.reference.toString() }
+        val diagManifest = ApkModule.loadApkFile(outApk).use { m ->
+            "pkg=${m.packageName}, mainAct=${m.androidManifest?.mainActivityClassName}, dexCount=${m.listDexFiles().size}"
+        }
+        assertTrue(
+            "Expected ToastHook call in MainActivity.onCreate, got $invokedRefs ($diagManifest)",
+            invokedRefs.any { it.contains("ApkModifierToastHook;->show(") }
+        )
+    }
+
+    @Test
+    fun `executes ARSC colors, PNG logo insertion, ExoPlayer XML buttons, and resource confusion`() = runTest {
+        val (_, analysis) = buildValidSampleApk("com.demo.exo")
+        val engine = createEngine()
+        val workDir = tempFolder.newFolder("work_ui")
+        val customPng = tempFolder.newFile("custom_logo.png").apply {
+            writeBytes(BinaryResourceEditor.generateWorkbenchWatermarkPng())
+        }
+
+        val recipe = ModificationRecipe(
+            schemaVersion = 1,
+            modificationId = "combined-ui-res-patch",
+            recipeVersion = "2.0.0",
+            engineMinVersion = 2,
+            sha256 = "b".repeat(64),
+            compatibility = CompatibilityRules(
+                targetPackages = listOf("*"),
+                minAndroidSdk = 26,
+                requiresResourcesArsc = true,
+                requiresDex = false,
+                requiredFiles = listOf(
+                    "AndroidManifest.xml",
+                    "resources.arsc",
+                    "res/layout/exo_playback_control_view.xml",
+                    "res/layout/t_video_exoplayer.xml"
+                )
+            ),
+            operations = listOf(
+                RecipeOperation.ResourceReplace(
+                    targetPath = "res/values/colors.xml",
+                    resourceType = "color",
+                    resourceKey = "accent_material_light",
+                    payloadPreview = "#FF38BDF8",
+                    description = "Change loader accent color"
+                ),
+                RecipeOperation.XmlEdit(
+                    targetPath = "res/layout/exo_playback_control_view.xml",
+                    nodePath = "/LinearLayout",
+                    attribute = "android:background",
+                    newValue = "#80000000",
+                    description = "Set control bar background"
+                ),
+                RecipeOperation.XmlInsert(
+                    targetPath = "res/layout/exo_playback_control_view.xml",
+                    parentPath = "LinearLayout",
+                    afterId = "exo_play",
+                    xmlSnippet = "<controls><ImageButton android:id=\"@id/exo_rew\" android:layout_width=\"48.0dip\" android:layout_height=\"48.0dip\" /><ImageButton android:id=\"@id/exo_ffwd\" android:layout_width=\"48.0dip\" android:layout_height=\"48.0dip\" /></controls>",
+                    ensureResourceIds = listOf("id:exo_rew", "id:exo_ffwd"),
+                    description = "Add 10s rewind & forward buttons"
+                ),
+                RecipeOperation.ResourceReplace(
+                    targetPath = "res/drawable/am_watermark_logo.png",
+                    resourceType = "drawable",
+                    resourceKey = "am_watermark_logo",
+                    payloadPreview = "{{logo_image}}",
+                    description = "Package custom PNG watermark"
+                ),
+                RecipeOperation.XmlInsert(
+                    targetPath = "res/layout/t_video_exoplayer.xml",
+                    parentPath = "root",
+                    afterId = "bottom_menu",
+                    xmlSnippet = "<ImageView android:id=\"@id/iv_btn_fondo_b\" android:layout_width=\"70.0dip\" android:layout_height=\"50.0dip\" android:src=\"@drawable/am_watermark_logo\" />",
+                    ensureResourceIds = listOf("id:iv_btn_fondo_b", "drawable:am_watermark_logo"),
+                    description = "Insert watermark ImageView"
+                ),
+                RecipeOperation.XmlEdit(
+                    targetPath = "res/values/strings.xml",
+                    nodePath = "/resources/string[@name='app_name']",
+                    attribute = "suffix",
+                    newValue = " [Mod]",
+                    description = "Append label tag"
+                ),
+                RecipeOperation.ResourceObfuscate(
+                    targetPath = "resources.arsc",
+                    prefix = "am_",
+                    renameFiles = false,
+                    description = "Confuse resource names without breaking file paths"
+                )
+            )
+        )
+
+        val events = engine.execute(
+            apkAnalysis = analysis,
+            recipe = recipe,
+            modificationTitle = "UI & Resource Patch",
+            workingDirectory = workDir,
+            userAssetFiles = mapOf("logo_image" to customPng)
+        ).toList()
+
+        val result = events.filterIsInstance<ProcessingEvent.Completed>().single().result
+        assertTrue("Expected Success but got $result", result is PatchExecutionResult.Success)
+        val outApk = File((result as PatchExecutionResult.Success).outputApkPath)
+
+        val verifyRes = ApkVerifier.Builder(outApk).setMinCheckedPlatformVersion(26).build().verify()
+        assertTrue(verifyRes.isVerified)
+
+        val outModule = ApkModule.loadApkFile(outApk)
+        val pkg = BinaryResourceEditor.pickMainPackage(outModule.tableBlock)
+
+        // Check resource names were obfuscated with `am_`
+        val resList = pkg.resources.asSequence().toList()
+        assertTrue(resList.isNotEmpty())
+        assertTrue(resList.all { it.name.startsWith("am_") })
+
+        // Confirm PNG was inserted intact at res/drawable/am_watermark_logo.png (file path kept)
+        assertTrue(outModule.containsFile("res/drawable/am_watermark_logo.png"))
+
+        // Confirm ExoPlayer layout now contains 4 child ImageButtons inside root LinearLayout
+        val exoDoc = outModule.loadResXmlDocument("res/layout/exo_playback_control_view.xml")
+        assertEquals(4, exoDoc.documentElement.elementsCount)
+        val bgAttr = exoDoc.documentElement.searchAttributeByName("background")
+        assertEquals(ValueType.COLOR_ARGB8, bgAttr.valueType)
+        assertEquals(0x80000000.toInt(), bgAttr.data)
+
+        // Confirm t_video_exoplayer layout now contains bottom_menu + iv_btn_fondo_b
+        val overlayDoc = outModule.loadResXmlDocument("res/layout/t_video_exoplayer.xml")
+        assertEquals(2, overlayDoc.documentElement.elementsCount)
+
+        // Check color entry contains #FF38BDF8 even after obfuscation renamed keys
+        val allColorValues = resList
+            .filter { it.type == "color" }
+            .flatMap { it.iterator().asSequence().toList() }
+            .mapNotNull { it.resValue }
+            .map { (it as ResValue).data }
+        assertTrue(allColorValues.contains(0xFF38BDF8.toInt()))
+
+        // Check updated app_name string kept `[Mod]`
+        val allStrings = resList
+            .filter { it.type == "string" }
+            .flatMap { it.iterator().asSequence().toList() }
+            .mapNotNull { it.valueAsString }
+        assertTrue(allStrings.contains("Demo Player [Mod]"))
+
+        outModule.close()
+    }
+
+    @Test
+    fun `executes ENV_HARDENING_PROVIDER scrubbing DEX source names and registering guard provider`() = runTest {
+        val (_, analysis) = buildValidSampleApk("com.demo.hardened")
+        val engine = createEngine()
+        val workDir = tempFolder.newFolder("work_harden")
+
+        val recipe = ModificationRecipe(
+            schemaVersion = 1,
+            modificationId = "harden-env-test",
+            recipeVersion = "2.0.0",
+            engineMinVersion = 2,
+            sha256 = "c".repeat(64),
+            compatibility = CompatibilityRules(
+                targetPackages = listOf("*"),
+                minAndroidSdk = 26,
+                requiresResourcesArsc = true,
+                requiresDex = true,
+                requiredFiles = listOf("AndroidManifest.xml", "resources.arsc", "classes.dex")
+            ),
+            operations = listOf(
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = DexTemplateId.ENV_HARDENING_PROVIDER,
+                    hookTarget = "provider",
+                    description = "Hardening guard & source scrub"
+                )
+            )
+        )
+
+        val events = engine.execute(
+            apkAnalysis = analysis,
+            recipe = recipe,
+            modificationTitle = "Hardening Test",
+            workingDirectory = workDir,
+            userParameters = mapOf(
+                "root_check" to "true",
+                "emulator_check" to "true"
+            )
+        ).toList()
+
+        val result = events.filterIsInstance<ProcessingEvent.Completed>().single().result
+        assertTrue("Expected Success but got $result", result is PatchExecutionResult.Success)
+        val outApk = File((result as PatchExecutionResult.Success).outputApkPath)
+
+        val verifyRes = ApkVerifier.Builder(outApk).setMinCheckedPlatformVersion(26).build().verify()
+        assertTrue(verifyRes.isVerified)
+
+        val dexContainer = DexFileFactory.loadDexContainer(outApk, Opcodes.forApi(26))
+        val entrySummary = dexContainer.dexEntryNames.map { name ->
+            "$name->${dexContainer.getEntry(name)!!.dexFile.classes.map { it.type }}"
+        }
+        val classes = dexContainer.dexEntryNames.flatMap { name ->
+            dexContainer.getEntry(name)!!.dexFile.classes
+        }
+        val mainActivity = classes.firstOrNull { it.type == "Lcom/demo/hardened/MainActivity;" }
+            ?: error("Missing MainActivity in DEX container entries: $entrySummary")
+        assertEquals(null, mainActivity.sourceFile)
+        assertTrue("Missing EnvGuardProvider in $entrySummary", classes.any { it.type == "Lcom/demo/hardened/ApkModifierEnvGuardProvider;" })
+
+        val outModule = ApkModule.loadApkFile(outApk)
+        val appEl = outModule.androidManifest.applicationElement
+        val providersDesc = appEl.elements.asSequence().map { el ->
+            "${el.name}(name=${AndroidManifestBlock.getAndroidNameValue(el)}, attrs=${el.attributes.asSequence().map { "${it.name}=${it.valueAsString ?: it.decodeValue(false)}" }.toList()})"
+        }.toList()
+        val providers = appEl.elements.asSequence().filter { it.name == "provider" }.toList()
+        assertTrue(
+            "Missing ApkModifierEnvGuardProvider in manifest children: $providersDesc",
+            providers.any {
+                AndroidManifestBlock.getAndroidNameValue(it) == "com.demo.hardened.ApkModifierEnvGuardProvider"
+            }
+        )
+        outModule.close()
+    }
+}

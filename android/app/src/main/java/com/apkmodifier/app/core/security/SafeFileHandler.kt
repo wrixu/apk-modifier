@@ -30,6 +30,15 @@ class SafeFileHandler(private val context: Context) {
     val exportsDir: File
         get() = File(context.filesDir, "exports").apply { mkdirs() }
 
+    val keystoreDir: File
+        get() = File(context.filesDir, "keystore").apply { mkdirs() }
+
+    val workbenchKeystoreFile: File
+        get() = File(keystoreDir, "workbench_signer.p12")
+
+    val stagedAssetsDir: File
+        get() = File(context.filesDir, "workspace/staged_assets").apply { mkdirs() }
+
     val sharedReportsDir: File
         get() = File(context.cacheDir, "reports").apply { mkdirs() }
 
@@ -124,10 +133,49 @@ class SafeFileHandler(private val context: Context) {
     fun clearTempWorkspace(activeApkPath: String?) {
         clearDirectoryContents(processingTempDir)
         clearDirectoryContents(sharedReportsDir)
+        clearDirectoryContents(stagedAssetsDir)
         val activeName = activeApkPath?.let { File(it).name }
         val keep = if (activeName != null) setOf(activeName) else emptySet()
         clearDirectoryContents(importsDir, keepFilenames = keep)
     }
+
+    suspend fun importImageAssetFromUri(uri: Uri, paramKey: String): Result<ImportedSafFile> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val maxAssetBytes = 10L * 1024L * 1024L
+                val resolver = context.contentResolver
+                val displayName = queryDisplayName(resolver, uri) ?: "${sanitizeFileName(paramKey)}.png"
+                val safeKey = sanitizeFileName(paramKey)
+                val targetName = "${System.currentTimeMillis()}_${safeKey}_${sanitizeFileName(displayName)}"
+                val destFile = File(stagedAssetsDir, targetName)
+
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(destFile).use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count <= 0) break
+                            total += count
+                            require(total <= maxAssetBytes) { "Image asset exceeds 10 MB limit." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.flush()
+                    }
+                } ?: error("Unable to read selected image asset.")
+
+                if (!destFile.exists() || destFile.length() == 0L) {
+                    destFile.delete()
+                    error("Selected image file is empty.")
+                }
+
+                ImportedSafFile(
+                    file = destFile,
+                    originalDisplayName = displayName,
+                    sizeBytes = destFile.length()
+                )
+            }
+        }
 
     fun clearRecipeCache() {
         clearDirectoryContents(recipesDir)

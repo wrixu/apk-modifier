@@ -19,6 +19,8 @@ interface PatchEngine {
         apkAnalysis: ApkAnalysisResult,
         recipe: ModificationRecipe,
         modificationTitle: String,
-        workingDirectory: File
+        workingDirectory: File,
+        userParameters: Map<String, String> = emptyMap(),
+        userAssetFiles: Map<String, File> = emptyMap()
     ): Flow<ProcessingEvent>
 }

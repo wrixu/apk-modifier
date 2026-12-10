@@ -14,8 +14,8 @@ android {
         applicationId = "com.apkmodifier.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-foundation"
+        versionCode = 2
+        versionName = "2.0.0-engine"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -24,7 +24,7 @@ android {
         }
 
         buildConfigField("String", "API_BASE_URL", "\"https://apk-modifier-api.vercel.app/\"")
-        buildConfigField("boolean", "ENGINE_REAL_PATCHING_ENABLED", "false")
+        buildConfigField("boolean", "ENGINE_REAL_PATCHING_ENABLED", "true")
         buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/wrixu/apk-modifier\"")
     }
 
@@ -60,6 +60,11 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+            excludes += "/META-INF/INDEX.LIST"
+            excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/LICENSE*"
+            excludes += "/META-INF/NOTICE*"
         }
     }
 
@@ -107,6 +112,14 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
+
+    implementation(libs.reandroid.arsclib)
+    implementation(libs.android.tools.smali)
+    implementation(libs.android.tools.smali.dexlib2)
+    implementation(libs.android.tools.smali.baksmali)
+    implementation(libs.android.tools.apksig)
+    implementation(libs.bouncycastle.bcpkix)
+    implementation(libs.bouncycastle.bcprov)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -20,7 +20,7 @@ describe("APK Modifier Backend API", () => {
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.data.apkUploadsAccepted).toBe(false);
-    expect(body.data.totalModifications).toBeGreaterThanOrEqual(8);
+    expect(body.data.totalModifications).toBeGreaterThanOrEqual(14);
   });
 
   it("validates every catalog metadata SHA-256 matches its recipe SHA-256", () => {
@@ -149,5 +149,50 @@ describe("APK Modifier Backend API", () => {
       ]
     });
     expect(() => assertRecipeSafe(forbidden)).toThrow();
+  });
+
+  it("includes Phase 2 tutorial modifications with interactive parameters and rejects unapproved DEX templates", () => {
+    const catalog = getAllCatalogMetadata();
+    const ids = new Set(catalog.map((c) => c.id));
+    expect(ids.has("startup-toast-banner")).toBe(true);
+    expect(ids.has("httpcanary-link-shield")).toBe(true);
+    expect(ids.has("vpn-connection-guard")).toBe(true);
+    expect(ids.has("exoplayer-10s-seek-controls")).toBe(true);
+    expect(ids.has("exoplayer-custom-10s-icons")).toBe(true);
+    expect(ids.has("appcreator-js-player-landscape")).toBe(true);
+    expect(ids.has("appcreator-loader-accent-color")).toBe(true);
+    expect(ids.has("exoplayer-video-watermark-logo")).toBe(true);
+    expect(ids.has("exoplayer-controlbar-logo")).toBe(true);
+    expect(ids.has("exoplayer-controlbar-background")).toBe(true);
+    expect(ids.has("app-resource-hardening")).toBe(true);
+
+    const toastRecipe = getRecipeById("startup-toast-banner");
+    expect(toastRecipe?.parameters.some((p) => p.key === "toast_message")).toBe(true);
+
+    const unapprovedDex = ModificationRecipeSchema.safeParse({
+      schemaVersion: 1,
+      modificationId: "bad-dex-template",
+      recipeVersion: "1.0.0",
+      engineMinVersion: 2,
+      sha256: "c".repeat(64),
+      compatibility: {
+        targetPackages: ["*"],
+        supportedVersionsLabel: "Any",
+        minAndroidSdk: 26,
+        requiresResourcesArsc: false,
+        requiresDex: true,
+        requiredFiles: ["AndroidManifest.xml", "classes.dex"]
+      },
+      operations: [
+        {
+          type: "DEX_INJECT",
+          targetPath: "classes.dex",
+          templateId: "ARBITRARY_REMOTE_DEX",
+          hookTarget: "application",
+          description: "Should be rejected by allowlist"
+        }
+      ]
+    });
+    expect(unapprovedDex.success).toBe(false);
   });
 });

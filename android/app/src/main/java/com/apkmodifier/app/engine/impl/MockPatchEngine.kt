@@ -40,7 +40,9 @@ class MockPatchEngine(
         apkAnalysis: ApkAnalysisResult,
         recipe: ModificationRecipe,
         modificationTitle: String,
-        workingDirectory: File
+        workingDirectory: File,
+        userParameters: Map<String, String>,
+        userAssetFiles: Map<String, File>
     ): Flow<ProcessingEvent> = flow {
         val runId = UUID.randomUUID().toString()
         val startedAt = System.currentTimeMillis()

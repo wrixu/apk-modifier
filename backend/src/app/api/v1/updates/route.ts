@@ -9,8 +9,8 @@ export async function GET(request: NextRequest) {
 
   const currentCatalogVersion = getCatalogVersion();
   const minAppVersionCode = Number(process.env.MIN_ANDROID_APP_VERSION_CODE ?? "1") || 1;
-  const latestAppVersionCode = Number(process.env.LATEST_ANDROID_APP_VERSION_CODE ?? "1") || 1;
-  const latestAppVersionName = process.env.LATEST_ANDROID_APP_VERSION_NAME ?? "1.0.0-foundation";
+  const latestAppVersionCode = Number(process.env.LATEST_ANDROID_APP_VERSION_CODE ?? "2") || 2;
+  const latestAppVersionName = process.env.LATEST_ANDROID_APP_VERSION_NAME ?? "2.0.0-engine";
 
   const catalog = getAllCatalogMetadata();
 

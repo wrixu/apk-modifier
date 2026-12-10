@@ -5,6 +5,8 @@
     <string name="app_tagline">Automated Recipe-Driven APK Workbench</string>
     <string name="engine_badge_mock">Engine Foundation • Preview Mode</string>
     <string name="engine_notice_short">Phase 1 Foundation: Binary patching engine is not enabled yet. Runs use Mock Simulation.</string>
+    <string name="engine_badge_real">Binary Engine Active • ARSCLib + Smali + V1/V2/V3</string>
+    <string name="engine_notice_real">Local binary APK patching engine active. Modifies AXML, resources.arsc &amp; DEX completely on-device and signs outputs with V1+V2+V3.</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -83,10 +85,17 @@
     <string name="details_tutorial_open">Watch Tutorial</string>
     <string name="details_warnings_section">Warnings &amp; Limitations</string>
     <string name="details_mock_disclaimer">Phase 1 runs a validated dry-run simulation only. Your source APK will not be altered.</string>
+    <string name="details_real_disclaimer">Original APK stays untouched inside imports. Changes write to an isolated build, zipaligned and signed with V1+V2+V3.</string>
+    <string name="details_parameters_section">Modification Parameters</string>
+    <string name="details_pick_image">Pick PNG / Image</string>
+    <string name="details_clear_image">Use Built-in Badge</string>
+    <string name="details_builtin_badge">Using built-in PNG badge</string>
+    <string name="details_image_selected">Selected: %1$s</string>
     <string name="details_download_offline">Download for Offline</string>
     <string name="details_cached_verified">Cached &amp; Verified (SHA-256)</string>
     <string name="details_downloading">Caching recipe…</string>
     <string name="details_apply_button">Apply Modification (Preview)</string>
+    <string name="details_apply_button_real">Apply &amp; Sign Modified APK</string>
     <string name="details_select_apk_first">Select APK to Continue</string>
     <string name="details_schema_version">Recipe Schema v%1$d</string>
     <string name="details_checksum_label">SHA-256: %1$s</string>
@@ -126,6 +135,8 @@
     <string name="processing_title">Processing Workflow</string>
     <string name="processing_mock_banner_title">Mock Processing Provider Active</string>
     <string name="processing_mock_banner_body">Running dry-run pipeline validation. No binary APK patching, rebuilding, or signing is executed in Phase 1.</string>
+    <string name="processing_real_banner_title">Local Binary Engine Running</string>
+    <string name="processing_real_banner_body">Rewriting binary resources, DEX bytecode &amp; AXML on-device, rebuilding archive, and signing with V1/V2/V3.</string>
     <string name="processing_pipeline_stages">Pipeline Stages</string>
     <string name="processing_console_logs">Execution Console</string>
     <string name="processing_view_results">View Results</string>
@@ -205,6 +216,7 @@
     <string name="settings_privacy_body">• APKs are inspected strictly on-device in isolated directories.\n• Original APK files are never uploaded to any server.\n• No credentials or personal account data are read or transmitted.\n• Remote recipes use strict declarative schema validation and SHA-256 verification; arbitrary scripts are never executed.</string>
     <string name="settings_section_about">About APK Modifier</string>
     <string name="settings_about_version">Version %1$s (%2$d)</string>
-    <string name="settings_about_engine">Patch Engine: Foundation Interface + Mock Provider</string>
+    <string name="settings_about_engine">Patch Engine: Binary Patching Engine (ARSCLib + Smali + Apksig)</string>
+    <string name="settings_about_engine_mock">Patch Engine: Foundation Interface + Mock Provider</string>
     <string name="settings_about_repo">Open Source Repository</string>
 </resources>

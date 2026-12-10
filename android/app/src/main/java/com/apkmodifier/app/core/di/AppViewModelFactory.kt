@@ -36,6 +36,8 @@ class AppViewModelFactory(
             modelClass.isAssignableFrom(ModificationDetailsViewModel::class.java) -> ModificationDetailsViewModel(
                 modificationRepository = container.modificationRepository,
                 apkRepository = container.apkRepository,
+                processingRepository = container.processingRepository,
+                safeFileHandler = container.safeFileHandler,
                 compatibilityChecker = container.compatibilityChecker
             ) as T
 

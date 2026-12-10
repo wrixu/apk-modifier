@@ -11,6 +11,26 @@ export const ModificationCategorySchema = z.enum([
 
 export type ModificationCategory = z.infer<typeof ModificationCategorySchema>;
 
+export const ParameterInputTypeSchema = z.enum([
+  "text",
+  "color_hex",
+  "image_asset",
+  "boolean",
+  "select"
+]);
+
+export const RecipeParameterSpecSchema = z.object({
+  key: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
+  label: z.string().min(1),
+  type: ParameterInputTypeSchema,
+  defaultValue: z.string(),
+  helperText: z.string().nullable().optional().default(null),
+  required: z.boolean().optional().default(true),
+  options: z.array(z.string().min(1)).optional().default([])
+});
+
+export type RecipeParameterSpec = z.infer<typeof RecipeParameterSpecSchema>;
+
 export const PreviewCardSpecSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().min(1),
@@ -44,6 +64,17 @@ const safeRelativePath = z
     { message: "Unsafe relative archive path" }
   );
 
+export const DexTemplateIdSchema = z.enum([
+  "STARTUP_TOAST",
+  "VPN_GUARD_PROVIDER",
+  "ENV_HARDENING_PROVIDER"
+]);
+
+export const ManifestComponentTypeSchema = z.enum([
+  "provider",
+  "uses-permission"
+]);
+
 export const RecipeOperationSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("XML_EDIT"),
@@ -54,6 +85,18 @@ export const RecipeOperationSchema = z.discriminatedUnion("type", [
     nodePath: z.string().min(1),
     attribute: z.string().min(1),
     newValue: z.string(),
+    description: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal("XML_INSERT"),
+    targetPath: safeRelativePath.refine(
+      (p) => p.startsWith("res/") && p.endsWith(".xml"),
+      "XML_INSERT targetPath must be inside res/*.xml"
+    ),
+    parentPath: z.string().min(1),
+    afterId: z.string().nullable().optional().default(null),
+    xmlSnippet: z.string().min(1).max(4096),
+    ensureResourceIds: z.array(z.string().min(1)).optional().default([]),
     description: z.string().min(1)
   }),
   z.object({
@@ -68,11 +111,28 @@ export const RecipeOperationSchema = z.discriminatedUnion("type", [
     description: z.string().min(1)
   }),
   z.object({
+    type: z.literal("RESOURCE_OBFUSCATE"),
+    targetPath: z.literal("resources.arsc"),
+    prefix: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,15}$/).default("am_"),
+    renameFiles: z.boolean().optional().default(false),
+    description: z.string().min(1)
+  }),
+  z.object({
     type: z.literal("MANIFEST_EDIT"),
     targetPath: z.literal("AndroidManifest.xml"),
     elementTag: z.string().min(1),
     attribute: z.string().min(1),
     value: z.string().min(1),
+    description: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal("MANIFEST_ADD_COMPONENT"),
+    targetPath: z.literal("AndroidManifest.xml"),
+    componentType: ManifestComponentTypeSchema,
+    componentName: z.string().min(1).max(200),
+    authorities: z.string().nullable().optional().default(null),
+    exported: z.boolean().optional().default(false),
+    initOrder: z.number().int().min(0).max(20000000).nullable().optional().default(null),
     description: z.string().min(1)
   }),
   z.object({
@@ -84,6 +144,13 @@ export const RecipeOperationSchema = z.discriminatedUnion("type", [
     methodSignature: z.string().min(1),
     findPattern: z.string().min(1),
     replaceWith: z.string().min(1),
+    description: z.string().min(1)
+  }),
+  z.object({
+    type: z.literal("DEX_INJECT"),
+    targetPath: z.string().regex(/^classes[0-9]*\.dex$/),
+    templateId: DexTemplateIdSchema,
+    hookTarget: z.string().min(1),
     description: z.string().min(1)
   }),
   z.object({
@@ -117,8 +184,9 @@ export const ModificationMetadataSchema = z.object({
   warnings: z.array(z.string()),
   limitations: z.array(z.string()),
   tutorialUrl: z.string().url().nullable().optional().default(null),
-  tutorialStatus: z.enum(["PENDING_PHASE_2", "AVAILABLE"]).default("PENDING_PHASE_2"),
+  tutorialStatus: z.enum(["PENDING_PHASE_2", "AVAILABLE"]).default("AVAILABLE"),
   previewScreenshots: z.array(PreviewCardSpecSchema).default([]),
+  parameters: z.array(RecipeParameterSpecSchema).default([]),
   recipeSha256: z.string().regex(/^[a-f0-9]{64}$/),
   updatedAt: z.string().min(1)
 });
@@ -126,13 +194,14 @@ export const ModificationMetadataSchema = z.object({
 export type ModificationMetadata = z.infer<typeof ModificationMetadataSchema>;
 
 export const ModificationRecipeSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.number().int().min(1).max(2),
   modificationId: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/),
   recipeVersion: z.string().min(1),
-  engineMinVersion: z.number().int().min(1).max(1),
+  engineMinVersion: z.number().int().min(1).max(2),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
   compatibility: CompatibilityRulesSchema,
   operations: z.array(RecipeOperationSchema).min(1).max(50),
+  parameters: z.array(RecipeParameterSpecSchema).default([]),
   requiredDependencies: z.array(z.string()).default([]),
   verificationChecks: z.array(z.string()).default([])
 });

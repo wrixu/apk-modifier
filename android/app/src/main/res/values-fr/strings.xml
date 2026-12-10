@@ -5,6 +5,8 @@
     <string name="app_tagline">Atelier APK automatisé par recettes validées</string>
     <string name="engine_badge_mock">Fondation • Mode Aperçu</string>
     <string name="engine_notice_short">Phase 1 : Le moteur de modification binaire n\'est pas encore activé. Simulation active.</string>
+    <string name="engine_badge_real">Moteur Binaire Actif • ARSCLib + Smali + V1/V2/V3</string>
+    <string name="engine_notice_real">Moteur de patch local actif : modifie AXML, resources.arsc et DEX hors ligne puis signe en V1+V2+V3.</string>
 
     <!-- Navigation -->
     <string name="nav_home">Accueil</string>
@@ -83,10 +85,17 @@
     <string name="details_tutorial_open">Voir le tutoriel</string>
     <string name="details_warnings_section">Avertissements &amp; limites</string>
     <string name="details_mock_disclaimer">La Phase 1 exécute uniquement une simulation validée. Votre APK source ne sera pas modifié.</string>
+    <string name="details_real_disclaimer">Votre APK source reste intact. Une copie modifiée est reconstruite, alignée et signée en V1+V2+V3.</string>
+    <string name="details_parameters_section">Paramètres de modification</string>
+    <string name="details_pick_image">Choisir une image PNG</string>
+    <string name="details_clear_image">Utiliser le badge intégré</string>
+    <string name="details_builtin_badge">Utilisation du badge PNG intégré</string>
+    <string name="details_image_selected">Sélectionné : %1$s</string>
     <string name="details_download_offline">Télécharger hors ligne</string>
     <string name="details_cached_verified">En cache &amp; vérifié (SHA-256)</string>
     <string name="details_downloading">Mise en cache…</string>
     <string name="details_apply_button">Appliquer le mod (Aperçu)</string>
+    <string name="details_apply_button_real">Appliquer &amp; Signer l\'APK</string>
     <string name="details_select_apk_first">Choisir un APK d\'abord</string>
     <string name="details_schema_version">Schéma de recette v%1$d</string>
     <string name="details_checksum_label">SHA-256 : %1$s</string>
@@ -126,6 +135,8 @@
     <string name="processing_title">Flux de traitement</string>
     <string name="processing_mock_banner_title">Fournisseur de simulation actif</string>
     <string name="processing_mock_banner_body">Validation du pipeline en mode simulation. Aucun patch binaire, recompilation ou signature n\'est effectué en Phase 1.</string>
+    <string name="processing_real_banner_title">Moteur binaire en cours d\'exécution</string>
+    <string name="processing_real_banner_body">Réécriture des ressources, du bytecode DEX et du XML binaire, reconstruction puis signature V1/V2/V3 locale.</string>
     <string name="processing_pipeline_stages">Étapes du pipeline</string>
     <string name="processing_console_logs">Journal d\'exécution</string>
     <string name="processing_view_results">Voir les résultats</string>
@@ -205,6 +216,7 @@
     <string name="settings_privacy_body">• Les APK sont inspectés localement dans des répertoires isolés.\n• Aucun APK original n\'est jamais téléversé vers un serveur.\n• Aucun identifiant ou donnée personnelle n\'est lu ou transmis.\n• Les recettes utilisent une validation de schéma stricte et SHA-256 ; aucun script arbitraire n\'est exécuté.</string>
     <string name="settings_section_about">À propos d\'APK Modifier</string>
     <string name="settings_about_version">Version %1$s (%2$d)</string>
-    <string name="settings_about_engine">Moteur : Interface Fondation + Simulation</string>
+    <string name="settings_about_engine">Moteur : Patch binaire réel (ARSCLib + Smali + Apksig)</string>
+    <string name="settings_about_engine_mock">Moteur : Interface Fondation + Simulation</string>
     <string name="settings_about_repo">Dépôt GitHub</string>
 </resources>

@@ -301,7 +301,10 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = stringResource(R.string.settings_about_engine),
+                        text = stringResource(
+                            if (BuildConfig.ENGINE_REAL_PATCHING_ENABLED) R.string.settings_about_engine
+                            else R.string.settings_about_engine_mock
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

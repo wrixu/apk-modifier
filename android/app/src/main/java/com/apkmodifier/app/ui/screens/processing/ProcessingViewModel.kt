@@ -67,10 +67,13 @@ class ProcessingViewModel(
                 startupError.value = ex.message ?: "Failed to load validated modification recipe."
                 return@launch
             }
+            val (userParams, userAssets) = processingRepository.getRunConfiguration(modificationId)
             processingRepository.startProcessing(
                 apk = apk,
                 modification = item.metadata,
-                recipe = recipe
+                recipe = recipe,
+                userParameters = userParams,
+                userAssetFiles = userAssets
             )
         }
     }

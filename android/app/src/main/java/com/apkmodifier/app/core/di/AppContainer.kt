@@ -1,6 +1,7 @@
 package com.apkmodifier.app.core.di
 
 import android.content.Context
+import com.apkmodifier.app.BuildConfig
 import com.apkmodifier.app.core.network.NetworkMonitor
 import com.apkmodifier.app.core.security.SafeFileHandler
 import com.apkmodifier.app.data.local.db.ApkModifierDatabase
@@ -12,6 +13,8 @@ import com.apkmodifier.app.data.repository.ProcessingRepository
 import com.apkmodifier.app.engine.impl.AndroidApkAnalyzer
 import com.apkmodifier.app.engine.impl.DefaultCompatibilityChecker
 import com.apkmodifier.app.engine.impl.MockPatchEngine
+import com.apkmodifier.app.engine.impl.patcher.ApkSigningService
+import com.apkmodifier.app.engine.impl.patcher.RealPatchEngine
 import com.apkmodifier.app.engine.interfaces.ApkAnalyzer
 import com.apkmodifier.app.engine.interfaces.CompatibilityChecker
 import com.apkmodifier.app.engine.interfaces.PatchEngine
@@ -29,7 +32,20 @@ class AppContainer(context: Context) {
 
     val apkAnalyzer: ApkAnalyzer by lazy { AndroidApkAnalyzer(appContext) }
     val compatibilityChecker: CompatibilityChecker by lazy { DefaultCompatibilityChecker() }
-    val patchEngine: PatchEngine by lazy { MockPatchEngine(compatibilityChecker) }
+    val signingService: ApkSigningService by lazy {
+        ApkSigningService(safeFileHandler.workbenchKeystoreFile)
+    }
+    val patchEngine: PatchEngine by lazy {
+        if (BuildConfig.ENGINE_REAL_PATCHING_ENABLED) {
+            RealPatchEngine(
+                exportsDirectory = safeFileHandler.exportsDir,
+                signingService = signingService,
+                compatibilityChecker = compatibilityChecker
+            )
+        } else {
+            MockPatchEngine(compatibilityChecker)
+        }
+    }
 
     val okHttpClient by lazy { NetworkClientFactory.createOkHttpClient() }
 

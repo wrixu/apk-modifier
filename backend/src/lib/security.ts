@@ -14,11 +14,15 @@ const FORBIDDEN_PATTERNS = [
   "drm_bypass",
   "license_bypass",
   "auth_bypass",
-  "signature_spoof"
+  "signature_spoof",
+  "<script",
+  "javascript:"
 ];
 
 export function computeRecipeDigest(
-  recipe: Omit<ModificationRecipe, "sha256">
+  recipe: Omit<ModificationRecipe, "sha256" | "parameters"> & {
+    parameters?: ModificationRecipe["parameters"];
+  }
 ): string {
   const canonical = JSON.stringify({
     schemaVersion: recipe.schemaVersion,
@@ -27,6 +31,7 @@ export function computeRecipeDigest(
     engineMinVersion: recipe.engineMinVersion,
     compatibility: recipe.compatibility,
     operations: recipe.operations,
+    parameters: recipe.parameters ?? [],
     requiredDependencies: recipe.requiredDependencies,
     verificationChecks: recipe.verificationChecks
   });
