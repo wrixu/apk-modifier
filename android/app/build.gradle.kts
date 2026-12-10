@@ -14,8 +14,8 @@ android {
         applicationId = "com.apkmodifier.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0-engine"
+        versionCode = 3
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -25,7 +25,6 @@ android {
 
         buildConfigField("String", "API_BASE_URL", "\"https://apk-modifier-api.vercel.app/\"")
         buildConfigField("boolean", "ENGINE_REAL_PATCHING_ENABLED", "true")
-        buildConfigField("String", "GITHUB_REPO_URL", "\"https://github.com/wrixu/apk-modifier\"")
     }
 
     buildTypes {

@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apkmodifier.app.R
@@ -308,23 +309,55 @@ private fun ResultSummaryCard(
             )
         }
 
+        if (result is PatchExecutionResult.Success) {
+            Spacer(Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onExportApk(result) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Icon(Icons.Outlined.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.results_action_export_apk), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { onShareApk(result) },
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.results_action_share), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { onInstallApk(result) },
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Icon(Icons.Outlined.InstallMobile, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.results_action_install), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
         HorizontalDivider(color = ext.border)
         Spacer(Modifier.height(8.dp))
 
-        Text(
-            text = stringResource(R.string.results_output_info),
-            style = MaterialTheme.typography.titleSmall
-        )
-        Spacer(Modifier.height(4.dp))
-
-        MonospaceInfoRow(
-            label = stringResource(R.string.results_field_source_apk),
-            value = "${result.sourceFileName} (${result.sourcePackageName ?: "n/a"})"
-        )
         MonospaceInfoRow(
             label = stringResource(R.string.results_field_modification),
             value = result.modificationTitle
+        )
+        MonospaceInfoRow(
+            label = stringResource(R.string.results_field_source_apk),
+            value = "${result.sourceFileName} (${result.sourcePackageName ?: "n/a"})"
         )
         MonospaceInfoRow(
             label = stringResource(R.string.results_field_duration),
@@ -342,7 +375,6 @@ private fun ResultSummaryCard(
                     label = stringResource(R.string.results_field_output_apk),
                     value = "${result.outputFileName} (${Formatters.formatBytes(result.outputFileSizeBytes)})"
                 )
-                MonospaceInfoRow(label = stringResource(R.string.results_field_output_sha256), value = result.outputSha256)
                 MonospaceInfoRow(label = stringResource(R.string.results_field_signing_scheme), value = result.signingScheme)
             }
             is PatchExecutionResult.Failed -> {
@@ -362,44 +394,8 @@ private fun ResultSummaryCard(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-
-        if (result is PatchExecutionResult.Success) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onExportApk(result) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Icon(Icons.Outlined.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.results_action_export_apk))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { onShareApk(result) },
-                        modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.results_action_share))
-                    }
-                    OutlinedButton(
-                        onClick = { onInstallApk(result) },
-                        modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Icon(Icons.Outlined.InstallMobile, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.results_action_install))
-                    }
-                }
-            }
-        } else {
+        if (result !is PatchExecutionResult.Success) {
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -412,7 +408,7 @@ private fun ResultSummaryCard(
                     ) {
                         Icon(Icons.Outlined.SaveAlt, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.results_action_export_report), maxLines = 1)
+                        Text(stringResource(R.string.results_action_export_report), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = onShareReport,
@@ -421,26 +417,9 @@ private fun ResultSummaryCard(
                     ) {
                         Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.results_action_share_report), maxLines = 1)
+                        Text(stringResource(R.string.results_action_share_report), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-
-                // Clearly disabled APK actions in Phase 1 Simulation Mode (never pretends to export/install unmodified APK)
-                OutlinedButton(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Icon(Icons.Outlined.InstallMobile, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.results_action_install))
-                }
-                Text(
-                    text = stringResource(R.string.results_apk_actions_locked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ext.textMuted
-                )
             }
         }
     }

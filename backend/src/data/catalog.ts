@@ -244,10 +244,10 @@ const ENTRIES: CatalogEntry[] = [
     {
       id: "vpn-connection-guard",
       slug: "vpn-connection-guard",
-      title: "VPN Connection Guard Provider",
-      summary: "Injects an open-source ContentProvider startup check that warns or closes when an active VPN tunnel is detected.",
+      title: "VPN Connection Guard",
+      summary: "Detects VPN connections on launch and continuously while using the app.",
       description:
-        "Modern, audited replacement for manual SyncProvider Smali editing. Adds ACCESS_NETWORK_STATE permission, registers a high-priority ContentProvider (initOrder=19999999) scoped to your APK package, and uses official ConnectivityManager TRANSPORT_VPN checks without external obfuscated DEX blobs.",
+        "Monitors VPN tunnels both at startup and in real time during active app sessions using ConnectivityManager callbacks and Activity lifecycle checks.",
       category: "utilities",
       version: "2.0.0",
       author: "App Web Vortex",

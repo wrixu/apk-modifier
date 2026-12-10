@@ -26,7 +26,13 @@ enum class AppLanguage(
 object LocaleManager {
     fun applyLanguage(language: AppLanguage) {
         val locales = LocaleListCompat.forLanguageTags(language.tag)
-        AppCompatDelegate.setApplicationLocales(locales)
+        if (AppCompatDelegate.getApplicationLocales() != locales) {
+            AppCompatDelegate.setApplicationLocales(locales)
+        }
+    }
+
+    fun hasExplicitLocale(): Boolean {
+        return !AppCompatDelegate.getApplicationLocales().isEmpty
     }
 
     fun currentAppLanguage(): AppLanguage {

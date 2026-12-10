@@ -78,20 +78,16 @@ fun ProcessingScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                EngineFoundationBanner(
-                    isRealEngine = !p.isSimulatedProvider,
-                    title = stringResource(
-                        if (p.isSimulatedProvider) R.string.processing_mock_banner_title
-                        else R.string.processing_real_banner_title
-                    ),
-                    body = stringResource(
-                        if (p.isSimulatedProvider) R.string.processing_mock_banner_body
-                        else R.string.processing_real_banner_body
+            if (p.isSimulatedProvider) {
+                item {
+                    EngineFoundationBanner(
+                        isRealEngine = false,
+                        title = stringResource(R.string.processing_mock_banner_title),
+                        body = stringResource(R.string.processing_mock_banner_body)
                     )
-                )
+                }
             }
 
             if (state.startupError != null) {
@@ -145,42 +141,8 @@ fun ProcessingScreen(
                         text = stringResource(R.string.processing_pipeline_stages),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     StagePipelineTimeline(stages = p.stages)
-                }
-            }
-
-            item {
-                WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.processing_console_logs),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(
-                        state = logListState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.background)
-                            .border(1.dp, ext.border, MaterialTheme.shapes.small)
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        items(p.logs) { line ->
-                            Text(
-                                text = line,
-                                style = MonoCodeStyle,
-                                color = when {
-                                    line.contains("[ERROR]") || line.contains("[SECURITY]") -> MaterialTheme.colorScheme.error
-                                    line.contains("[SIMULATION]") -> ext.warning
-                                    line.contains("[DONE]") || line.contains("[SIGN]") -> ext.success
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                    }
                 }
             }
 
@@ -201,6 +163,40 @@ fun ProcessingScreen(
                         shape = MaterialTheme.shapes.small
                     ) {
                         Text(stringResource(R.string.processing_view_results))
+                    }
+                }
+            }
+
+            item {
+                WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.processing_console_logs),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyColumn(
+                        state = logListState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(120.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.background)
+                            .border(1.dp, ext.border, MaterialTheme.shapes.small)
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(p.logs) { line ->
+                            Text(
+                                text = line,
+                                style = MonoCodeStyle,
+                                color = when {
+                                    line.contains("[ERROR]") || line.contains("[SECURITY]") -> MaterialTheme.colorScheme.error
+                                    line.contains("[SIMULATION]") -> ext.warning
+                                    line.contains("[DONE]") || line.contains("[SIGN]") -> ext.success
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
                     }
                 }
             }

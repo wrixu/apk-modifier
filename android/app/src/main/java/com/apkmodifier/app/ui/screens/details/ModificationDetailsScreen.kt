@@ -24,11 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DownloadForOffline
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Science
@@ -57,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apkmodifier.app.BuildConfig
@@ -66,7 +64,6 @@ import com.apkmodifier.app.engine.model.ParameterInputType
 import com.apkmodifier.app.engine.model.RecipeParameterSpec
 import com.apkmodifier.app.ui.components.CompatibilityBadge
 import com.apkmodifier.app.ui.components.EmptyStateCard
-import com.apkmodifier.app.ui.components.EngineFoundationBanner
 import com.apkmodifier.app.ui.components.ErrorRetryCard
 import com.apkmodifier.app.ui.components.LoadingSkeletonCard
 import com.apkmodifier.app.ui.components.StatusPill
@@ -177,14 +174,15 @@ fun ModificationDetailsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = meta.description,
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = meta.summary,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(12.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         StatusPill(
                             text = "v${meta.version}",
@@ -192,24 +190,28 @@ fun ModificationDetailsScreen(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             isMonospace = true
                         )
-                        StatusPill(
-                            text = stringResource(R.string.details_schema_version, 2),
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            isMonospace = true
-                        )
-                        StatusPill(
-                            text = meta.author,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (!meta.tutorialUrl.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(meta.tutorialUrl))
+                                    runCatching { context.startActivity(intent) }
+                                },
+                                shape = MaterialTheme.shapes.small,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PlayCircleOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.details_tutorial_open),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.details_checksum_label, meta.recipeSha256.take(24) + "…"),
-                        style = MonoBadgeStyle,
-                        color = ext.textMuted
-                    )
                 }
             }
 
@@ -246,7 +248,7 @@ fun ModificationDetailsScreen(
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        parameters.forEach { spec ->
+                        parameters.forEachIndexed { idx, spec ->
                             ParameterEditorRow(
                                 spec = spec,
                                 currentValue = state.parameterValues[spec.key] ?: spec.defaultValue,
@@ -260,288 +262,16 @@ fun ModificationDetailsScreen(
                                 },
                                 onClearImageClick = { viewModel.clearAssetImage(spec.key) }
                             )
-                            Spacer(Modifier.height(12.dp))
-                        }
-                    }
-                }
-            }
-
-            if (meta.previewScreenshots.isNotEmpty()) {
-                item {
-                    WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.details_changes_section),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        meta.previewScreenshots.forEach { card ->
-                            val accent = runCatching {
-                                Color(android.graphics.Color.parseColor(card.accentHex))
-                            }.getOrElse { MaterialTheme.colorScheme.primary }
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .border(1.dp, accent.copy(alpha = 0.35f), MaterialTheme.shapes.small)
-                                    .padding(12.dp)
-                            ) {
-                                Text(
-                                    text = card.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = card.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = card.beforeLabel,
-                                        style = MonoBadgeStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                                        contentDescription = null,
-                                        tint = accent,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = card.afterLabel,
-                                        style = MonoBadgeStyle,
-                                        color = accent,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                            if (idx < parameters.lastIndex) {
+                                Spacer(Modifier.height(12.dp))
                             }
                         }
                     }
                 }
-            }
-
-            item {
-                WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.details_compatibility_section),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.library_versions_supported,
-                            meta.compatibility.supportedVersionsLabel
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    val report = state.compatibilityReport
-                    if (report == null || report.status == CompatibilityStatus.UNKNOWN) {
-                        Text(
-                            text = stringResource(R.string.compat_unknown),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ext.warning
-                        )
-                    } else {
-                        report.checks.forEach { check ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (check.passed) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = if (check.passed) ext.success else MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = check.ruleName,
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    Text(
-                                        text = check.detail,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(R.string.details_requirements_section),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        meta.dependencies.forEach { dep ->
-                            StatusPill(
-                                text = dep,
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                isMonospace = true
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.details_changes_section),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    meta.expectedChanges.forEach { change ->
-                        Text(
-                            text = "• $change",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        )
-                    }
-                    if (item.cachedRecipe != null) {
-                        Spacer(Modifier.height(10.dp))
-                        item.cachedRecipe.operations.forEach { op ->
-                            Text(
-                                text = "[${op::class.simpleName}] ${op.targetPath}",
-                                style = MonoCodeStyle,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                WorkbenchCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PlayCircleOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.details_tutorial_section),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    if (!meta.tutorialUrl.isNullOrBlank()) {
-                        OutlinedButton(
-                            onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(meta.tutorialUrl))
-                                runCatching { context.startActivity(intent) }
-                            },
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Text(stringResource(R.string.details_tutorial_open))
-                        }
-                    } else {
-                        Text(
-                            text = stringResource(R.string.details_tutorial_pending),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            if (meta.warnings.isNotEmpty() || meta.limitations.isNotEmpty()) {
-                item {
-                    WorkbenchCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        borderColor = ext.warning.copy(alpha = 0.45f)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.WarningAmber,
-                                contentDescription = null,
-                                tint = ext.warning
-                            )
-                            Text(
-                                text = stringResource(R.string.details_warnings_section),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        (meta.warnings + meta.limitations).forEach { w ->
-                            Text(
-                                text = "• $w",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                val isReal = BuildConfig.ENGINE_REAL_PATCHING_ENABLED
-                EngineFoundationBanner(
-                    isRealEngine = isReal,
-                    title = stringResource(if (isReal) R.string.engine_badge_real else R.string.engine_badge_mock),
-                    body = stringResource(if (isReal) R.string.details_real_disclaimer else R.string.details_mock_disclaimer)
-                )
             }
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = { viewModel.downloadForOffline() },
-                        enabled = !state.isDownloadingRecipe && !item.isDownloadedOffline,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        if (state.isDownloadingRecipe) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.details_downloading))
-                        } else if (item.isDownloadedOffline) {
-                            Icon(
-                                imageVector = Icons.Outlined.Verified,
-                                contentDescription = null,
-                                tint = ext.success,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.details_cached_verified))
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.DownloadForOffline,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.details_download_offline))
-                        }
-                    }
-
                     if (state.activeApk == null) {
                         Button(
                             onClick = {
@@ -579,6 +309,80 @@ fun ModificationDetailsScreen(
                                         R.string.details_apply_button
                                     }
                                 )
+                            )
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { viewModel.downloadForOffline() },
+                        enabled = !state.isDownloadingRecipe && !item.isDownloadedOffline,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        if (state.isDownloadingRecipe) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.details_downloading))
+                        } else if (item.isDownloadedOffline) {
+                            Icon(
+                                imageVector = Icons.Outlined.Verified,
+                                contentDescription = null,
+                                tint = ext.success,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.details_cached_verified))
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.DownloadForOffline,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.details_download_offline))
+                        }
+                    }
+                }
+            }
+
+            val report = state.compatibilityReport
+            if (report != null && (report.status == CompatibilityStatus.INCOMPATIBLE || report.status == CompatibilityStatus.PARTIALLY_COMPATIBLE)) {
+                item {
+                    WorkbenchCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        borderColor = (if (report.status == CompatibilityStatus.INCOMPATIBLE) MaterialTheme.colorScheme.error else ext.warning).copy(alpha = 0.5f)
+                    ) {
+                        Text(
+                            text = report.summaryReason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (report.status == CompatibilityStatus.INCOMPATIBLE) MaterialTheme.colorScheme.error else ext.warning
+                        )
+                    }
+                }
+            }
+
+            if (meta.warnings.isNotEmpty()) {
+                item {
+                    WorkbenchCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        borderColor = ext.warning.copy(alpha = 0.4f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.WarningAmber,
+                                contentDescription = null,
+                                tint = ext.warning,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = meta.warnings.first(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

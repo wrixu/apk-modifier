@@ -53,7 +53,6 @@ import com.apkmodifier.app.core.util.Formatters
 import com.apkmodifier.app.engine.model.ApkAnalysisResult
 import com.apkmodifier.app.engine.model.ApkAnalysisStatus
 import com.apkmodifier.app.ui.components.EmptyStateCard
-import com.apkmodifier.app.ui.components.EngineFoundationBanner
 import com.apkmodifier.app.ui.components.ErrorRetryCard
 import com.apkmodifier.app.ui.components.LoadingSkeletonCard
 import com.apkmodifier.app.ui.components.ModificationCard
@@ -113,10 +112,6 @@ fun HomeScreen(
                         isSyncing = state.isSyncingCatalog,
                         onSyncClick = { viewModel.syncCatalog() }
                     )
-                }
-
-                item {
-                    EngineFoundationBanner()
                 }
 
                 if (state.isOffline) {
@@ -280,19 +275,13 @@ private fun HomeBrandingHeader(
                     modifier = Modifier.size(26.dp)
                 )
             }
-            Column {
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = stringResource(R.string.app_tagline),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
         }
 
         Spacer(Modifier.width(8.dp))
@@ -345,13 +334,7 @@ private fun SelectApkCard(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.home_select_apk_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
         Button(
             onClick = onSelectClick,
             enabled = !isImporting,
@@ -390,12 +373,6 @@ private fun ActiveApkCard(
             Text(
                 text = stringResource(R.string.home_no_apk_selected_title),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.home_no_apk_selected_body),
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {

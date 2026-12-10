@@ -210,66 +210,458 @@ object DexPatchEngine {
         blockOnVpn: Boolean
     ): String {
         val pkgPath = packageName.replace('.', '/')
-        val descriptor = "L$pkgPath/ApkModifierVpnGuardProvider;"
+        val providerDesc = "L$pkgPath/ApkModifierVpnGuardProvider;"
+        val monitorDesc = "L$pkgPath/ApkModifierVpnMonitor;"
+        val netCbDesc = "L$pkgPath/ApkModifierVpnNetCb;"
+        val lifecycleDesc = "L$pkgPath/ApkModifierVpnLifecycle;"
+        val enforceTaskDesc = "L$pkgPath/ApkModifierVpnEnforceTask;"
+        val killTaskDesc = "L$pkgPath/ApkModifierVpnKillTask;"
         val escapedWarning = escapeSmaliString(warningMessage)
-        val blockLines = if (blockOnVpn) {
-            """
-            invoke-static {}, Landroid/os/Process;->myPid()I
-            move-result v3
-            invoke-static {v3}, Landroid/os/Process;->killProcess(I)V
-            """.trimIndent()
-        } else {
-            ""
-        }
 
-        val smaliSource = buildContentProviderSmali(
-            descriptor = descriptor,
+        val providerSmali = buildContentProviderSmali(
+            descriptor = providerDesc,
             onCreateBody = """
-                .locals 5
+                .locals 1
                 invoke-virtual {p0}, Landroid/content/ContentProvider;->getContext()Landroid/content/Context;
                 move-result-object v0
                 if-eqz v0, :done
-                :try_start
-                const-string v1, "connectivity"
-                invoke-virtual {v0, v1}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
-                move-result-object v1
-                instance-of v2, v1, Landroid/net/ConnectivityManager;
-                if-eqz v2, :done
-                check-cast v1, Landroid/net/ConnectivityManager;
-                invoke-virtual {v1}, Landroid/net/ConnectivityManager;->getActiveNetwork()Landroid/net/Network;
-                move-result-object v2
-                if-eqz v2, :done
-                invoke-virtual {v1, v2}, Landroid/net/ConnectivityManager;->getNetworkCapabilities(Landroid/net/Network;)Landroid/net/NetworkCapabilities;
-                move-result-object v2
-                if-eqz v2, :done
-                const/4 v3, 0x4
-                invoke-virtual {v2, v3}, Landroid/net/NetworkCapabilities;->hasTransport(I)Z
-                move-result v3
-                if-eqz v3, :done
-                const-string v3, "$escapedWarning"
-                const/4 v4, 0x1
-                invoke-static {v0, v3, v4}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
-                move-result-object v3
-                invoke-virtual {v3}, Landroid/widget/Toast;->show()V
-                $blockLines
-                :try_end
-                .catch Ljava/lang/Throwable; {:try_start .. :try_end} :catch_err
-                goto :done
-                :catch_err
-                move-exception v1
+                invoke-static {v0}, $monitorDesc->install(Landroid/content/Context;)V
                 :done
                 const/4 v0, 0x1
                 return v0
             """.trimIndent()
         )
 
+        val blockSmaliBlock = if (blockOnVpn) {
+            """
+            :try_block
+            sget-object v1, $monitorDesc->currentActivity:Ljava/lang/ref/WeakReference;
+            if-eqz v1, :schedule_kill
+            invoke-virtual {v1}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+            move-result-object v1
+            instance-of v2, v1, Landroid/app/Activity;
+            if-eqz v2, :schedule_kill
+            check-cast v1, Landroid/app/Activity;
+            invoke-virtual {v1}, Landroid/app/Activity;->isFinishing()Z
+            move-result v2
+            if-nez v2, :schedule_kill
+            invoke-virtual {v1}, Landroid/app/Activity;->finishAffinity()V
+            :schedule_kill
+            new-instance v1, Landroid/os/Handler;
+            invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+            move-result-object v2
+            invoke-direct {v1, v2}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+            new-instance v2, $killTaskDesc
+            invoke-direct {v2}, $killTaskDesc-><init>()V
+            const-wide/16 v3, 0x258
+            invoke-virtual {v1, v2, v3, v4}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+            :try_block_end
+            .catch Ljava/lang/Throwable; {:try_block .. :try_block_end} :done_enforce
+            """.trimIndent()
+        } else {
+            ""
+        }
+
+        val monitorSmali = """
+            .class public final $monitorDesc
+            .super Ljava/lang/Object;
+
+            .field private static installed:Z
+            .field private static appContext:Landroid/content/Context;
+            .field private static currentActivity:Ljava/lang/ref/WeakReference;
+            .field private static lastWarnMs:J
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+                return-void
+            .end method
+
+            .method public static install(Landroid/content/Context;)V
+                .locals 5
+                if-nez p0, :have_param
+                return-void
+                :have_param
+                invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+                move-result-object v0
+                if-nez v0, :ctx_ready
+                move-object v0, p0
+                :ctx_ready
+                sput-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                invoke-static {v0}, $monitorDesc->checkAndEnforce(Landroid/content/Context;)V
+                sget-boolean v1, $monitorDesc->installed:Z
+                if-eqz v1, :do_install
+                return-void
+                :do_install
+                const/4 v1, 0x1
+                sput-boolean v1, $monitorDesc->installed:Z
+
+                :try_net_start
+                const-string v1, "connectivity"
+                invoke-virtual {v0, v1}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v1
+                instance-of v2, v1, Landroid/net/ConnectivityManager;
+                if-eqz v2, :after_net
+                check-cast v1, Landroid/net/ConnectivityManager;
+                new-instance v2, $netCbDesc
+                invoke-direct {v2}, $netCbDesc-><init>()V
+
+                new-instance v3, Landroid/net/NetworkRequest${'$'}Builder;
+                invoke-direct {v3}, Landroid/net/NetworkRequest${'$'}Builder;-><init>()V
+                const/4 v4, 0x4
+                invoke-virtual {v3, v4}, Landroid/net/NetworkRequest${'$'}Builder;->addTransportType(I)Landroid/net/NetworkRequest${'$'}Builder;
+                # Builder enables NET_CAPABILITY_NOT_VPN (15) by default; remove it so VPN networks match
+                const/16 v4, 0xf
+                invoke-virtual {v3, v4}, Landroid/net/NetworkRequest${'$'}Builder;->removeCapability(I)Landroid/net/NetworkRequest${'$'}Builder;
+                invoke-virtual {v3}, Landroid/net/NetworkRequest${'$'}Builder;->build()Landroid/net/NetworkRequest;
+                move-result-object v3
+                invoke-virtual {v1, v3, v2}, Landroid/net/ConnectivityManager;->registerNetworkCallback(Landroid/net/NetworkRequest;Landroid/net/ConnectivityManager${'$'}NetworkCallback;)V
+
+                :try_def_start
+                invoke-virtual {v1, v2}, Landroid/net/ConnectivityManager;->registerDefaultNetworkCallback(Landroid/net/ConnectivityManager${'$'}NetworkCallback;)V
+                :try_def_end
+                .catch Ljava/lang/Throwable; {:try_def_start .. :try_def_end} :after_net
+                :try_net_end
+                .catch Ljava/lang/Throwable; {:try_net_start .. :try_net_end} :after_net
+
+                :after_net
+                :try_lc_start
+                instance-of v1, v0, Landroid/app/Application;
+                if-eqz v1, :done_install
+                check-cast v0, Landroid/app/Application;
+                new-instance v1, $lifecycleDesc
+                invoke-direct {v1}, $lifecycleDesc-><init>()V
+                invoke-virtual {v0, v1}, Landroid/app/Application;->registerActivityLifecycleCallbacks(Landroid/app/Application${'$'}ActivityLifecycleCallbacks;)V
+                :try_lc_end
+                .catch Ljava/lang/Throwable; {:try_lc_start .. :try_lc_end} :done_install
+
+                :done_install
+                return-void
+            .end method
+
+            .method public static onActivityActive(Landroid/app/Activity;)V
+                .locals 1
+                if-eqz p0, :done
+                new-instance v0, Ljava/lang/ref/WeakReference;
+                invoke-direct {v0, p0}, Ljava/lang/ref/WeakReference;-><init>(Ljava/lang/Object;)V
+                sput-object v0, $monitorDesc->currentActivity:Ljava/lang/ref/WeakReference;
+                invoke-static {p0}, $monitorDesc->checkAndEnforce(Landroid/content/Context;)V
+                :done
+                return-void
+            .end method
+
+            .method public static clearActivityIfMatch(Landroid/app/Activity;)V
+                .locals 2
+                sget-object v0, $monitorDesc->currentActivity:Ljava/lang/ref/WeakReference;
+                if-eqz v0, :done
+                invoke-virtual {v0}, Ljava/lang/ref/WeakReference;->get()Ljava/lang/Object;
+                move-result-object v1
+                if-ne v1, p0, :done
+                const/4 v0, 0x0
+                sput-object v0, $monitorDesc->currentActivity:Ljava/lang/ref/WeakReference;
+                :done
+                return-void
+            .end method
+
+            .method public static isVpnActive(Landroid/content/Context;)Z
+                .locals 6
+                const/4 v0, 0x0
+                if-nez p0, :have_ctx
+                return v0
+                :have_ctx
+                :try_cm_start
+                const-string v1, "connectivity"
+                invoke-virtual {p0, v1}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v1
+                instance-of v2, v1, Landroid/net/ConnectivityManager;
+                if-nez v2, :cm_ok
+                return v0
+                :cm_ok
+                check-cast v1, Landroid/net/ConnectivityManager;
+
+                :try_all_start
+                invoke-virtual {v1}, Landroid/net/ConnectivityManager;->getAllNetworks()[Landroid/net/Network;
+                move-result-object v2
+                if-eqz v2, :try_active
+                array-length v3, v2
+                const/4 v4, 0x0
+                :loop_nets
+                if-ge v4, v3, :try_active
+                aget-object v5, v2, v4
+                if-eqz v5, :next_net
+                invoke-virtual {v1, v5}, Landroid/net/ConnectivityManager;->getNetworkCapabilities(Landroid/net/Network;)Landroid/net/NetworkCapabilities;
+                move-result-object v5
+                if-eqz v5, :next_net
+                const/4 v0, 0x4
+                invoke-virtual {v5, v0}, Landroid/net/NetworkCapabilities;->hasTransport(I)Z
+                move-result v0
+                if-eqz v0, :next_net
+                const/4 v0, 0x1
+                return v0
+                :next_net
+                add-int/lit8 v4, v4, 0x1
+                goto :loop_nets
+                :try_all_end
+                .catch Ljava/lang/Throwable; {:try_all_start .. :try_all_end} :catch_all
+                :catch_all
+                const/4 v0, 0x0
+
+                :try_active
+                const/4 v0, 0x0
+                invoke-virtual {v1}, Landroid/net/ConnectivityManager;->getActiveNetwork()Landroid/net/Network;
+                move-result-object v2
+                if-eqz v2, :done_false
+                invoke-virtual {v1, v2}, Landroid/net/ConnectivityManager;->getNetworkCapabilities(Landroid/net/Network;)Landroid/net/NetworkCapabilities;
+                move-result-object v2
+                if-eqz v2, :done_false
+                const/4 v3, 0x4
+                invoke-virtual {v2, v3}, Landroid/net/NetworkCapabilities;->hasTransport(I)Z
+                move-result v3
+                if-eqz v3, :done_false
+                const/4 v0, 0x1
+                return v0
+                :try_cm_end
+                .catch Ljava/lang/Throwable; {:try_cm_start .. :try_cm_end} :done_false
+
+                :done_false
+                const/4 v0, 0x0
+                return v0
+            .end method
+
+            .method public static checkAndEnforce(Landroid/content/Context;)V
+                .locals 2
+                if-nez p0, :have_ctx
+                return-void
+                :have_ctx
+                sget-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                if-nez v0, :ctx_stored
+                invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+                move-result-object v0
+                if-nez v0, :store_ctx
+                move-object v0, p0
+                :store_ctx
+                sput-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                :ctx_stored
+                invoke-static {p0}, $monitorDesc->isVpnActive(Landroid/content/Context;)Z
+                move-result v0
+                if-nez v0, :detected
+                return-void
+                :detected
+                invoke-static {}, Landroid/os/Looper;->myLooper()Landroid/os/Looper;
+                move-result-object v0
+                invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+                move-result-object v1
+                if-ne v0, v1, :post_main
+                invoke-static {}, $monitorDesc->enforceOnMain()V
+                return-void
+                :post_main
+                invoke-static {}, $monitorDesc->scheduleEnforce()V
+                return-void
+            .end method
+
+            .method public static scheduleEnforce()V
+                .locals 4
+                sget-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                if-nez v0, :have_ctx
+                return-void
+                :have_ctx
+                :try_post
+                invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+                move-result-object v1
+                new-instance v2, Landroid/os/Handler;
+                invoke-direct {v2, v1}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+                new-instance v3, $enforceTaskDesc
+                invoke-direct {v3}, $enforceTaskDesc-><init>()V
+                invoke-virtual {v2, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+                :try_post_end
+                .catch Ljava/lang/Throwable; {:try_post .. :try_post_end} :done
+                :done
+                return-void
+            .end method
+
+            .method public static enforceOnMain()V
+                .locals 6
+                sget-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                if-nez v0, :have_ctx
+                return-void
+                :have_ctx
+                invoke-static {v0}, $monitorDesc->isVpnActive(Landroid/content/Context;)Z
+                move-result v1
+                if-nez v1, :vpn_found
+                return-void
+                :vpn_found
+                :try_toast
+                invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                move-result-wide v2
+                sget-wide v4, $monitorDesc->lastWarnMs:J
+                sub-long v4, v2, v4
+                const-wide/16 v2, 0x7d0
+                cmp-long v1, v4, v2
+                if-gez v1, :do_toast
+                const-wide/16 v2, 0x0
+                cmp-long v1, v4, v2
+                if-gez v1, :after_toast
+                :do_toast
+                invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+                move-result-wide v2
+                sput-wide v2, $monitorDesc->lastWarnMs:J
+                const-string v1, "$escapedWarning"
+                const/4 v2, 0x1
+                invoke-static {v0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
+                move-result-object v1
+                invoke-virtual {v1}, Landroid/widget/Toast;->show()V
+                :try_toast_end
+                .catch Ljava/lang/Throwable; {:try_toast .. :try_toast_end} :after_toast
+                :after_toast
+                $blockSmaliBlock
+                :done_enforce
+                return-void
+            .end method
+
+            .method public static killIfStillActive()V
+                .locals 2
+                sget-object v0, $monitorDesc->appContext:Landroid/content/Context;
+                if-eqz v0, :do_kill
+                invoke-static {v0}, $monitorDesc->isVpnActive(Landroid/content/Context;)Z
+                move-result v1
+                if-nez v1, :do_kill
+                return-void
+                :do_kill
+                invoke-static {}, Landroid/os/Process;->myPid()I
+                move-result v1
+                invoke-static {v1}, Landroid/os/Process;->killProcess(I)V
+                return-void
+            .end method
+        """.trimIndent()
+
+        val netCbSmali = """
+            .class public final $netCbDesc
+            .super Landroid/net/ConnectivityManager${'$'}NetworkCallback;
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Landroid/net/ConnectivityManager${'$'}NetworkCallback;-><init>()V
+                return-void
+            .end method
+
+            .method public onAvailable(Landroid/net/Network;)V
+                .locals 0
+                invoke-static {}, $monitorDesc->scheduleEnforce()V
+                return-void
+            .end method
+
+            .method public onCapabilitiesChanged(Landroid/net/Network;Landroid/net/NetworkCapabilities;)V
+                .locals 0
+                invoke-static {}, $monitorDesc->scheduleEnforce()V
+                return-void
+            .end method
+
+            .method public onLost(Landroid/net/Network;)V
+                .locals 0
+                return-void
+            .end method
+        """.trimIndent()
+
+        val lifecycleSmali = """
+            .class public final $lifecycleDesc
+            .super Ljava/lang/Object;
+            .implements Landroid/app/Application${'$'}ActivityLifecycleCallbacks;
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+                return-void
+            .end method
+
+            .method public onActivityCreated(Landroid/app/Activity;Landroid/os/Bundle;)V
+                .locals 0
+                return-void
+            .end method
+
+            .method public onActivityStarted(Landroid/app/Activity;)V
+                .locals 0
+                invoke-static {p1}, $monitorDesc->onActivityActive(Landroid/app/Activity;)V
+                return-void
+            .end method
+
+            .method public onActivityResumed(Landroid/app/Activity;)V
+                .locals 0
+                invoke-static {p1}, $monitorDesc->onActivityActive(Landroid/app/Activity;)V
+                return-void
+            .end method
+
+            .method public onActivityPaused(Landroid/app/Activity;)V
+                .locals 0
+                return-void
+            .end method
+
+            .method public onActivityStopped(Landroid/app/Activity;)V
+                .locals 0
+                return-void
+            .end method
+
+            .method public onActivitySaveInstanceState(Landroid/app/Activity;Landroid/os/Bundle;)V
+                .locals 0
+                return-void
+            .end method
+
+            .method public onActivityDestroyed(Landroid/app/Activity;)V
+                .locals 0
+                invoke-static {p1}, $monitorDesc->clearActivityIfMatch(Landroid/app/Activity;)V
+                return-void
+            .end method
+        """.trimIndent()
+
+        val enforceTaskSmali = """
+            .class public final $enforceTaskDesc
+            .super Ljava/lang/Object;
+            .implements Ljava/lang/Runnable;
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+                return-void
+            .end method
+
+            .method public run()V
+                .locals 0
+                invoke-static {}, $monitorDesc->enforceOnMain()V
+                return-void
+            .end method
+        """.trimIndent()
+
+        val killTaskSmali = """
+            .class public final $killTaskDesc
+            .super Ljava/lang/Object;
+            .implements Ljava/lang/Runnable;
+
+            .method public constructor <init>()V
+                .locals 0
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+                return-void
+            .end method
+
+            .method public run()V
+                .locals 0
+                invoke-static {}, $monitorDesc->killIfStillActive()V
+                return-void
+            .end method
+        """.trimIndent()
+
         val dexBytes = assembleSmaliToDex(
-            listOf("ApkModifierVpnGuardProvider.smali" to smaliSource),
+            listOf(
+                "ApkModifierVpnGuardProvider.smali" to providerSmali,
+                "ApkModifierVpnMonitor.smali" to monitorSmali,
+                "ApkModifierVpnNetCb.smali" to netCbSmali,
+                "ApkModifierVpnLifecycle.smali" to lifecycleSmali,
+                "ApkModifierVpnEnforceTask.smali" to enforceTaskSmali,
+                "ApkModifierVpnKillTask.smali" to killTaskSmali
+            ),
             workingDir,
             "vpn_guard"
         )
         val dexName = addSequentialDex(apkModule, dexBytes)
-        return "Compiled clean ConnectivityManager TRANSPORT_VPN guard in $dexName ($descriptor)"
+        return "Compiled real-time ConnectivityManager TRANSPORT_VPN + lifecycle monitor in $dexName ($providerDesc)"
     }
 
     private fun applyHardening(

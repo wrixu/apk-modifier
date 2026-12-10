@@ -22,8 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,14 +99,20 @@ fun ApkModifierNavHost(
         Row(modifier = Modifier.fillMaxSize()) {
             if (showChromeNav && useRail) {
                 NavigationRail(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background
                 ) {
+                    val railColors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                    )
                     topLevelItems.forEach { item ->
                         NavigationRailItem(
                             selected = currentRoute == item.routePattern,
                             onClick = { navigateTopLevel(item.navigateRoute) },
                             icon = { Icon(item.icon, contentDescription = null) },
-                            label = { Text(stringResource(item.labelRes)) }
+                            label = { Text(stringResource(item.labelRes)) },
+                            colors = railColors
                         )
                     }
                 }
@@ -236,14 +244,20 @@ fun ApkModifierNavHost(
                             .background(LocalExtendedColors.current.border)
                     )
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.background
                     ) {
+                        val barColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        )
                         topLevelItems.forEach { item ->
                             NavigationBarItem(
                                 selected = currentRoute == item.routePattern,
                                 onClick = { navigateTopLevel(item.navigateRoute) },
                                 icon = { Icon(item.icon, contentDescription = null) },
-                                label = { Text(stringResource(item.labelRes)) }
+                                label = { Text(stringResource(item.labelRes)) },
+                                colors = barColors
                             )
                         }
                     }

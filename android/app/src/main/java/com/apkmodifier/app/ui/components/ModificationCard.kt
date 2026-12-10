@@ -86,38 +86,9 @@ fun ModificationCard(
             text = meta.summary,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 3,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-
-        Spacer(Modifier.height(10.dp))
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val targetLabel = if (meta.compatibility.targetPackages.contains("*")) {
-                stringResource(R.string.library_any_compatible_apk)
-            } else {
-                meta.compatibility.targetPackages.joinToString(", ")
-            }
-            Text(
-                text = stringResource(R.string.library_supported_target, targetLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = stringResource(R.string.library_versions_supported, meta.compatibility.supportedVersionsLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (meta.dependencies.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.library_dependencies_label, meta.dependencies.joinToString(", ")),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ext.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
 
         Spacer(Modifier.height(10.dp))
 

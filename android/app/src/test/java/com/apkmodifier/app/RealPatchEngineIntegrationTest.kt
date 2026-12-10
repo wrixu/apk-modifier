@@ -366,6 +366,18 @@ class RealPatchEngineIntegrationTest {
         }
         assertTrue(allClasses.any { it.type == "Lcom/apkmodifier/runtime/ApkModifierToastHook;" })
         assertTrue(allClasses.any { it.type == "Lcom/demo/player/ApkModifierVpnGuardProvider;" })
+        assertTrue(allClasses.any { it.type == "Lcom/demo/player/ApkModifierVpnMonitor;" })
+        assertTrue(allClasses.any { it.type == "Lcom/demo/player/ApkModifierVpnNetCb;" })
+        assertTrue(allClasses.any { it.type == "Lcom/demo/player/ApkModifierVpnLifecycle;" })
+
+        val vpnMonitorClass = allClasses.first { it.type == "Lcom/demo/player/ApkModifierVpnMonitor;" }
+        val monitorCalls = vpnMonitorClass.methods.first { it.name == "install" }
+            .implementation!!.instructions
+            .filterIsInstance<ReferenceInstruction>()
+            .map { it.reference.toString() }
+        assertTrue(monitorCalls.any { it.contains("registerNetworkCallback(") })
+        assertTrue(monitorCalls.any { it.contains("removeCapability(") })
+        assertTrue(monitorCalls.any { it.contains("registerActivityLifecycleCallbacks(") })
 
         val toastClass = allClasses.first { it.type == "Lcom/apkmodifier/runtime/ApkModifierToastHook;" }
         val toastStrings = toastClass.methods.first { it.name == "show" }
