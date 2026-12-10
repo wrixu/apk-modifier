@@ -161,6 +161,7 @@ describe("APK Modifier Backend API", () => {
     expect(ids.has("exoplayer-custom-10s-icons")).toBe(true);
     expect(ids.has("appcreator-js-player-landscape")).toBe(true);
     expect(ids.has("appcreator-loader-accent-color")).toBe(true);
+    expect(ids.has("capture-tool-blocker-dialog")).toBe(true);
     expect(ids.has("exoplayer-video-watermark-logo")).toBe(true);
     expect(ids.has("exoplayer-controlbar-logo")).toBe(true);
     expect(ids.has("exoplayer-controlbar-background")).toBe(true);
@@ -168,6 +169,10 @@ describe("APK Modifier Backend API", () => {
 
     const toastRecipe = getRecipeById("startup-toast-banner");
     expect(toastRecipe?.parameters.some((p) => p.key === "toast_message")).toBe(true);
+
+    const captureRecipe = getRecipeById("capture-tool-blocker-dialog");
+    expect(captureRecipe?.operations.some((op) => op.type === "DEX_INJECT" && op.templateId === "CAPTURE_GUARD_DIALOG")).toBe(true);
+    expect(captureRecipe?.operations.filter((op) => op.type === "MANIFEST_ADD_COMPONENT" && op.componentType === "queries-package").length).toBe(8);
 
     const unapprovedDex = ModificationRecipeSchema.safeParse({
       schemaVersion: 1,

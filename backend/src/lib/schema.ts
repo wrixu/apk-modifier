@@ -67,12 +67,14 @@ const safeRelativePath = z
 export const DexTemplateIdSchema = z.enum([
   "STARTUP_TOAST",
   "VPN_GUARD_PROVIDER",
-  "ENV_HARDENING_PROVIDER"
+  "ENV_HARDENING_PROVIDER",
+  "CAPTURE_GUARD_DIALOG"
 ]);
 
 export const ManifestComponentTypeSchema = z.enum([
   "provider",
-  "uses-permission"
+  "uses-permission",
+  "queries-package"
 ]);
 
 export const RecipeOperationSchema = z.discriminatedUnion("type", [

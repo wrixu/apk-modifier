@@ -538,8 +538,13 @@ class RealPatchEngine(
         resolvedParams: Map<String, String>,
         userAssetFiles: Map<String, File>
     ): String {
-        val resolvedPayload = interpolate(op.payloadPreview, resolvedParams)
-        return when (op.resourceType.lowercase()) {
+        val typeLower = op.resourceType.lowercase()
+        val resolvedPayload = if (typeLower == "xml" || typeLower == "layout" || typeLower == "mipmap") {
+            interpolateXmlSafe(op.payloadPreview, resolvedParams)
+        } else {
+            interpolate(op.payloadPreview, resolvedParams)
+        }
+        return when (typeLower) {
             "color" -> {
                 val fallbacks = if (op.resourceKey == "accent_material_light") {
                     listOf("colorAccent")
@@ -560,6 +565,16 @@ class RealPatchEngine(
                     apkModule = apkModule,
                     zipPath = op.targetPath,
                     resourceType = "xml",
+                    resourceKey = op.resourceKey,
+                    xmlContent = resolvedPayload
+                )
+            }
+
+            "layout" -> {
+                BinaryXmlEditor.writeCompiledXmlResource(
+                    apkModule = apkModule,
+                    zipPath = op.targetPath,
+                    resourceType = "layout",
                     resourceKey = op.resourceKey,
                     xmlContent = resolvedPayload
                 )
@@ -625,6 +640,20 @@ class RealPatchEngine(
         var current = template
         params.forEach { (key, value) ->
             current = current.replace("{{$key}}", value)
+        }
+        return current
+    }
+
+    private fun interpolateXmlSafe(template: String, params: Map<String, String>): String {
+        var current = template
+        params.forEach { (key, value) ->
+            val escaped = value
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;")
+            current = current.replace("{{$key}}", escaped)
         }
         return current
     }

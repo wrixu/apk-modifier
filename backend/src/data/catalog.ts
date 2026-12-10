@@ -352,6 +352,181 @@ const ENTRIES: CatalogEntry[] = [
     }
   ),
 
+  // Tutorial #13 (3-Stage App Protection): Detect Sniffer/Capture Tools with Custom Alert Dialog
+  defineEntry(
+    {
+      id: "capture-tool-blocker-dialog",
+      slug: "capture-tool-blocker-dialog",
+      title: "Sniffer & Capture App Guard Dialog",
+      summary: "Detects HTTP capture tools (HttpCanary, Reqable, PCAPdroid, etc.) and blocks launch with a custom dialog.",
+      description:
+        "Automates all 3 protection stages in one click: adds Android 11+ <queries> visibility entries for 8 capture apps, compiles res/layout/dialog_protection.xml with @id/protection_app_name in resources.arsc, dynamically resolves the new hex IDs and target empezar class (or launcher Activity), and shows a blocking AlertDialog.",
+      category: "utilities",
+      version: "2.2.0",
+      author: "App Web Vortex",
+      isFeatured: true,
+      tags: ["httpcanary", "reqable", "pcapdroid", "appcreator24", "protection", "dialog", "queries"],
+      compatibility: {
+        targetPackages: ["*"],
+        supportedVersionsLabel: "AppCreator 24 & standard Android APKs (API 26+)",
+        minAndroidSdk: 26,
+        requiresResourcesArsc: true,
+        requiresDex: true,
+        requiredFiles: ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
+      },
+      dependencies: ["AndroidManifest.xml", "resources.arsc", "classes.dex"],
+      expectedChanges: [
+        "Adds 8 <package> visibility queries for packet-capture apps in AndroidManifest.xml",
+        "Compiles res/layout/dialog_protection.xml and registers IDs automatically",
+        "Hooks empezar.preiniciar_3() or Launcher Activity to show customizable AlertDialog"
+      ],
+      warnings: [
+        "App exits immediately when any listed packet-capture app is installed on the device."
+      ],
+      limitations: [
+        "Checks standard package names listed in Android <queries>."
+      ],
+      tutorialStatus: "AVAILABLE",
+      parameters: [
+        {
+          key: "dialog_title",
+          label: "Dialog Title",
+          type: "text",
+          defaultValue: "حماية المحتوى",
+          helperText: "Heading displayed in the alert dialog.",
+          required: true
+        },
+        {
+          key: "dialog_subtitle",
+          label: "Subtitle Text",
+          type: "text",
+          defaultValue: "تم اكتشاف تطبيق غير متوافق:",
+          helperText: "Shown above the detected tool name.",
+          required: true
+        },
+        {
+          key: "dialog_hint",
+          label: "Instruction Hint",
+          type: "text",
+          defaultValue: "احذف التطبيق أو عطله ثم أعد فتح التطبيق.",
+          helperText: "Bottom instruction message.",
+          required: true
+        },
+        {
+          key: "dialog_exit_button",
+          label: "Exit Button Label",
+          type: "text",
+          defaultValue: "خروج",
+          helperText: "Dialog positive button label.",
+          required: true
+        },
+        {
+          key: "accent_color",
+          label: "Accent Badge Color",
+          type: "color_hex",
+          defaultValue: "#FFD32F2F",
+          helperText: "Highlight color for badge and detected tool name.",
+          required: true
+        }
+      ],
+      updatedAt: "2026-12-10T19:45:00Z"
+    },
+    {
+      schemaVersion: 1,
+      modificationId: "capture-tool-blocker-dialog",
+      recipeVersion: "2.2.0",
+      engineMinVersion: 2,
+      compatibility: {
+        targetPackages: ["*"],
+        supportedVersionsLabel: "AppCreator 24 & standard Android APKs (API 26+)",
+        minAndroidSdk: 26,
+        requiresResourcesArsc: true,
+        requiresDex: true,
+        requiredFiles: ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
+      },
+      operations: [
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.guoshi.httpcanary",
+          description: "Declare HttpCanary in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.reqable.android",
+          description: "Declare Reqable in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.emanuelef.remote_capture",
+          description: "Declare PCAPdroid in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.minhui.networkcapture",
+          description: "Declare NetCapture in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "app.greyshirts.sslcapture",
+          description: "Declare Packet Capture in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.network.proxy",
+          description: "Declare ProxyPin in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "tech.httptoolkit.android.v1",
+          description: "Declare HTTP Toolkit in AndroidManifest <queries>."
+        },
+        {
+          type: "MANIFEST_ADD_COMPONENT",
+          targetPath: "AndroidManifest.xml",
+          componentType: "queries-package",
+          componentName: "com.proxyman.proxymanandroid",
+          description: "Declare Proxyman in AndroidManifest <queries>."
+        },
+        {
+          type: "RESOURCE_REPLACE",
+          targetPath: "res/layout/dialog_protection.xml",
+          resourceType: "layout",
+          resourceKey: "dialog_protection",
+          payloadPreview:
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\" android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" android:layout_margin=\"24dp\" android:orientation=\"vertical\" android:gravity=\"center_horizontal\" android:padding=\"24dp\" android:background=\"#FFFFFFFF\"><TextView android:layout_width=\"56dp\" android:layout_height=\"56dp\" android:gravity=\"center\" android:text=\"!\" android:textColor=\"#FFFFFFFF\" android:textSize=\"30sp\" android:textStyle=\"bold\" android:background=\"{{accent_color}}\" /><TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" android:layout_marginTop=\"16dp\" android:gravity=\"center\" android:text=\"{{dialog_title}}\" android:textColor=\"#FF1F1F1F\" android:textSize=\"22sp\" android:textStyle=\"bold\" /><TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" android:layout_marginTop=\"12dp\" android:gravity=\"center\" android:text=\"{{dialog_subtitle}}\" android:textColor=\"#FF5F6368\" android:textSize=\"15sp\" /><TextView android:id=\"@+id/protection_app_name\" android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" android:layout_marginTop=\"6dp\" android:gravity=\"center\" android:text=\"Network tool\" android:textColor=\"{{accent_color}}\" android:textSize=\"18sp\" android:textStyle=\"bold\" /><TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" android:layout_marginTop=\"16dp\" android:gravity=\"center\" android:text=\"{{dialog_hint}}\" android:textColor=\"#FF5F6368\" android:textSize=\"14sp\" /></LinearLayout>",
+          description: "Compile res/layout/dialog_protection.xml and allocate layout/id resource IDs."
+        },
+        {
+          type: "DEX_INJECT",
+          targetPath: "classes.dex",
+          templateId: "CAPTURE_GUARD_DIALOG",
+          hookTarget: "empezar_or_launcher",
+          description: "Compile CaptureGuard helper with resolved ARSC IDs and hook empezar.preiniciar_3() or Launcher Activity."
+        }
+      ],
+      requiredDependencies: ["ARSCLib Resource Compiler", "Smali/Dexlib2 Bytecode Rewriter", "AndroidManifest Queries Editor"],
+      verificationChecks: [
+        "Verify all 8 capture tool <package> entries inside <queries>",
+        "Verify layout/dialog_protection and id/protection_app_name resource IDs match compiled DEX constants",
+        "Verify output APK signature v2/v3"
+      ]
+    }
+  ),
+
   // Tutorial #4: ZTZtNkwE7EU - ExoPlayer 10s Rewind/Forward Buttons
   defineEntry(
     {

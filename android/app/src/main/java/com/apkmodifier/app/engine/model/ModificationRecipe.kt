@@ -83,7 +83,10 @@ enum class DexTemplateId {
     VPN_GUARD_PROVIDER,
 
     @SerialName("ENV_HARDENING_PROVIDER")
-    ENV_HARDENING_PROVIDER
+    ENV_HARDENING_PROVIDER,
+
+    @SerialName("CAPTURE_GUARD_DIALOG")
+    CAPTURE_GUARD_DIALOG
 }
 
 @Serializable
@@ -92,7 +95,10 @@ enum class ManifestComponentType {
     PROVIDER,
 
     @SerialName("uses-permission")
-    USES_PERMISSION
+    USES_PERMISSION,
+
+    @SerialName("queries-package")
+    QUERIES_PACKAGE
 }
 
 @Serializable

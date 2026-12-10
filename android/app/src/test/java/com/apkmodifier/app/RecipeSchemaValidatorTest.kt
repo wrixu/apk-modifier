@@ -136,6 +136,17 @@ class RecipeSchemaValidatorTest {
                     templateId = com.apkmodifier.app.engine.model.DexTemplateId.STARTUP_TOAST,
                     hookTarget = "launcher_or_application",
                     description = "Startup toast"
+                ),
+                RecipeOperation.ManifestAddComponent(
+                    componentType = com.apkmodifier.app.engine.model.ManifestComponentType.QUERIES_PACKAGE,
+                    componentName = "com.guoshi.httpcanary",
+                    description = "Add HttpCanary package query"
+                ),
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = com.apkmodifier.app.engine.model.DexTemplateId.CAPTURE_GUARD_DIALOG,
+                    hookTarget = "empezar_or_launcher",
+                    description = "Capture guard dialog"
                 )
             )
         )

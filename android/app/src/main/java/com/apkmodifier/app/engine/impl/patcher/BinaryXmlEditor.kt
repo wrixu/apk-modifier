@@ -171,6 +171,24 @@ object BinaryXmlEditor {
                 apkModule.keepManifestChanges()
                 return "Registered <provider android:name=\"$resolvedName\" authorities=\"$resolvedAuthorities\" />"
             }
+
+            ManifestComponentType.QUERIES_PACKAGE -> {
+                val manifestEl = manifest.manifestElement ?: manifest.documentElement
+                    ?: throw IllegalStateException("AndroidManifest.xml missing root <manifest> element.")
+                val queriesEl = manifestEl.listElements("queries").firstOrNull()
+                    ?: manifestEl.newElement("queries")
+                val alreadyExists = queriesEl.listElements("package").any { pkgEl ->
+                    AndroidManifestBlock.getAndroidNameValue(pkgEl) == resolvedName ||
+                        pkgEl.searchAttributeByName("name")?.valueAsString == resolvedName
+                }
+                if (!alreadyExists) {
+                    val pkgEl = queriesEl.newElement("package")
+                    setElementAttribute(manifest, pkgEl, true, "name", resolvedName, apkModule)
+                }
+                manifest.refreshFull()
+                apkModule.keepManifestChanges()
+                return "Ensured <queries><package android:name=\"$resolvedName\" /></queries>"
+            }
         }
     }
 
@@ -185,12 +203,45 @@ object BinaryXmlEditor {
         val table = BinaryResourceEditor.requireOrInitTableBlock(apkModule)
         val pkg = BinaryResourceEditor.pickMainPackage(table, apkModule.packageName)
 
+        // Pre-allocate any @+id/name or @id/name entries in resources.arsc before XML parser resolves them
+        val declaredIds = Regex("android:id\\s*=\\s*[\"']@\\+?id/([a-zA-Z0-9_]+)[\"']")
+            .findAll(xmlContent)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+        declaredIds.forEach { idName ->
+            BinaryResourceEditor.ensureResourceEntryId(apkModule, "id", idName)
+        }
+
         val doc = ResXmlDocument()
         doc.packageBlock = pkg
         val parser = XMLFactory.newPullParser(xmlContent)
         doc.parse(parser)
         doc.fixNamespaces()
         doc.autoSetAttributeNames()
+
+        // Ensure android:id=@+id/... attributes encode strictly as ValueType.REFERENCE pointing to resources.arsc
+        val root = doc.documentElement
+        if (root != null) {
+            val iter = root.recursiveElements()
+            while (iter.hasNext()) {
+                val el = iter.next()
+                val idAttr = el.searchAttributeByName("id") ?: continue
+                if (idAttr.valueType != ValueType.REFERENCE || idAttr.data == 0) {
+                    val rawStr = idAttr.valueAsString
+                    val idName = rawStr?.substringAfterLast('/')?.trim()
+                    if (!idName.isNullOrBlank()) {
+                        val resId = pkg.resolveResourceId("id", idName).takeIf { it != 0 }
+                            ?: BinaryResourceEditor.ensureResourceEntryId(apkModule, "id", idName)
+                        setElementAttribute(doc, el, true, "id", "@id/$idName", apkModule)
+                        if (idAttr.valueType != ValueType.REFERENCE || idAttr.data == 0) {
+                            idAttr.setValueAsResourceId(resId)
+                        }
+                    }
+                }
+            }
+        }
+
         doc.refreshFull()
 
         val binaryXmlBytes = doc.bytes

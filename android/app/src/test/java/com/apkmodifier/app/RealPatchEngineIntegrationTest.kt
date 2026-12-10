@@ -4,6 +4,7 @@ import com.android.apksig.ApkVerifier
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.apkmodifier.app.engine.impl.ApkArchiveInspector
 import com.apkmodifier.app.engine.impl.patcher.ApkSigningService
@@ -49,7 +50,10 @@ class RealPatchEngineIntegrationTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
 
-    private fun buildValidSampleApk(targetPkg: String = "com.demo.player"): Pair<File, ApkAnalysisResult> {
+    private fun buildValidSampleApk(
+        targetPkg: String = "com.demo.player",
+        includeQueriesAndEmpezar: Boolean = false
+    ): Pair<File, ApkAnalysisResult> {
         val rawApkFile = tempFolder.newFile("sample_unsigned.apk")
         val signedApkFile = tempFolder.newFile("sample_input.apk")
         val smaliWorkDir = tempFolder.newFolder("smali_build_${System.nanoTime()}")
@@ -68,6 +72,12 @@ class RealPatchEngineIntegrationTest {
         pkg.getOrCreate("", "id", "exo_pause").setValueAsBoolean(false)
         pkg.getOrCreate("", "id", "bottom_menu").setValueAsBoolean(false)
 
+        val extraQueriesXml = if (includeQueriesAndEmpezar) {
+            "<queries><package android:name=\"com.whatsapp\" /></queries>"
+        } else {
+            ""
+        }
+
         // Manifest with launcher MainActivity + AppCreator24-style .t_video_playerjs activity
         val manifestXml = """
             <?xml version="1.0" encoding="utf-8"?>
@@ -76,6 +86,7 @@ class RealPatchEngineIntegrationTest {
                 android:versionCode="21"
                 android:versionName="9.8">
                 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+                $extraQueriesXml
                 <application android:label="@string/app_name">
                     <activity android:name=".MainActivity" android:exported="true">
                         <intent-filter>
@@ -86,7 +97,7 @@ class RealPatchEngineIntegrationTest {
                     <activity android:name=".t_video_playerjs" android:exported="false" />
                 </application>
             </manifest>
-        """.trimIndent()
+        """.trimIndent().trim()
         val manifest = AndroidManifestBlock()
         manifest.packageBlock = pkg
         manifest.parse(XMLFactory.newPullParser(manifestXml))
@@ -106,7 +117,7 @@ class RealPatchEngineIntegrationTest {
                 <ImageButton android:id="@id/exo_play" android:layout_width="48.0dip" android:layout_height="48.0dip" />
                 <ImageButton android:id="@id/exo_pause" android:layout_width="48.0dip" android:layout_height="48.0dip" />
             </LinearLayout>
-        """.trimIndent()
+        """.trimIndent().trim()
         compileLayoutIntoModule(module, pkg, "res/layout/exo_playback_control_view.xml", "exo_playback_control_view", exoControlXml)
 
         // Compiled ExoPlayer overlay layout (for watermark tutorial)
@@ -119,7 +130,7 @@ class RealPatchEngineIntegrationTest {
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </FrameLayout>
-        """.trimIndent()
+        """.trimIndent().trim()
         compileLayoutIntoModule(module, pkg, "res/layout/t_video_exoplayer.xml", "t_video_exoplayer", tVideoExoXml)
 
         // Compile real classes.dex with MainActivity extending android.app.Activity
@@ -140,9 +151,36 @@ class RealPatchEngineIntegrationTest {
                 invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
                 return-void
             .end method
-        """.trimIndent()
+        """.trimIndent().trim()
+        val smaliFiles = mutableListOf("MainActivity.smali" to mainActivitySmali)
+        if (includeQueriesAndEmpezar) {
+            val empezarSmali = """
+                .class public Ldevlibs/aplizlc/empezar;
+                .super Landroid/app/Activity;
+                .source "empezar.java"
+
+                .method public constructor <init>()V
+                    .locals 0
+                    invoke-direct {p0}, Landroid/app/Activity;-><init>()V
+                    return-void
+                .end method
+
+                .method private iniciar()V
+                    .locals 0
+                    return-void
+                .end method
+
+                .method protected preiniciar_3()V
+                    .locals 1
+                    const/4 v0, 0x1
+                    invoke-direct {p0}, Ldevlibs/aplizlc/empezar;->iniciar()V
+                    return-void
+                .end method
+            """.trimIndent().trim()
+            smaliFiles += "empezar.smali" to empezarSmali
+        }
         val dexBytes = DexPatchEngine.assembleSmaliToDex(
-            listOf("MainActivity.smali" to mainActivitySmali),
+            smaliFiles,
             smaliWorkDir,
             "sample_main"
         )
@@ -608,5 +646,166 @@ class RealPatchEngineIntegrationTest {
             }
         )
         outModule.close()
+    }
+
+    @Test
+    fun `executes 3-stage CAPTURE_GUARD_DIALOG with queries, dialog layout XML, dynamic IDs, and empezar hook`() = runTest {
+        val (_, analysis) = buildValidSampleApk(
+            targetPkg = "devlibs.aplizlc",
+            includeQueriesAndEmpezar = true
+        )
+        val engine = createEngine()
+        val workDir = tempFolder.newFolder("work_capture_guard")
+
+        val capturePackages = listOf(
+            "com.guoshi.httpcanary",
+            "com.reqable.android",
+            "com.emanuelef.remote_capture",
+            "com.minhui.networkcapture",
+            "app.greyshirts.sslcapture",
+            "com.network.proxy",
+            "tech.httptoolkit.android.v1",
+            "com.proxyman.proxymanandroid"
+        )
+
+        val queryOps = capturePackages.map { pkg ->
+            RecipeOperation.ManifestAddComponent(
+                componentType = ManifestComponentType.QUERIES_PACKAGE,
+                componentName = pkg,
+                description = "Add $pkg to <queries>"
+            )
+        }
+
+        val layoutSnippet =
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
+                "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\" " +
+                "android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" " +
+                "android:layout_margin=\"24dp\" android:orientation=\"vertical\" " +
+                "android:gravity=\"center_horizontal\" android:padding=\"24dp\" " +
+                "android:background=\"#FFFFFFFF\">" +
+                "<TextView android:layout_width=\"56dp\" android:layout_height=\"56dp\" " +
+                "android:gravity=\"center\" android:text=\"!\" android:textColor=\"#FFFFFFFF\" " +
+                "android:textSize=\"30sp\" android:textStyle=\"bold\" android:background=\"{{accent_color}}\" />" +
+                "<TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" " +
+                "android:layout_marginTop=\"16dp\" android:gravity=\"center\" android:text=\"{{dialog_title}}\" " +
+                "android:textColor=\"#FF1F1F1F\" android:textSize=\"22sp\" android:textStyle=\"bold\" />" +
+                "<TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" " +
+                "android:layout_marginTop=\"12dp\" android:gravity=\"center\" android:text=\"{{dialog_subtitle}}\" " +
+                "android:textColor=\"#FF5F6368\" android:textSize=\"15sp\" />" +
+                "<TextView android:id=\"@+id/protection_app_name\" android:layout_width=\"match_parent\" " +
+                "android:layout_height=\"wrap_content\" android:layout_marginTop=\"6dp\" " +
+                "android:gravity=\"center\" android:text=\"Network tool\" android:textColor=\"{{accent_color}}\" " +
+                "android:textSize=\"18sp\" android:textStyle=\"bold\" />" +
+                "<TextView android:layout_width=\"match_parent\" android:layout_height=\"wrap_content\" " +
+                "android:layout_marginTop=\"16dp\" android:gravity=\"center\" android:text=\"{{dialog_hint}}\" " +
+                "android:textColor=\"#FF5F6368\" android:textSize=\"14sp\" />" +
+                "</LinearLayout>"
+
+        val recipe = ModificationRecipe(
+            schemaVersion = 1,
+            modificationId = "capture-tool-blocker-dialog",
+            recipeVersion = "2.2.0",
+            engineMinVersion = 2,
+            sha256 = "d".repeat(64),
+            compatibility = CompatibilityRules(
+                targetPackages = listOf("*"),
+                minAndroidSdk = 26,
+                requiresResourcesArsc = true,
+                requiresDex = true,
+                requiredFiles = listOf("AndroidManifest.xml", "resources.arsc", "classes.dex")
+            ),
+            operations = queryOps + listOf(
+                RecipeOperation.ResourceReplace(
+                    targetPath = "res/layout/dialog_protection.xml",
+                    resourceType = "layout",
+                    resourceKey = "dialog_protection",
+                    payloadPreview = layoutSnippet,
+                    description = "Compile protection layout"
+                ),
+                RecipeOperation.DexInject(
+                    targetPath = "classes.dex",
+                    templateId = DexTemplateId.CAPTURE_GUARD_DIALOG,
+                    hookTarget = "empezar_or_launcher",
+                    description = "Inject dynamic CaptureGuard"
+                )
+            )
+        )
+
+        val events = engine.execute(
+            apkAnalysis = analysis,
+            recipe = recipe,
+            modificationTitle = "Sniffer Guard Dialog",
+            workingDirectory = workDir,
+            userParameters = mapOf(
+                "dialog_title" to "Security Check",
+                "dialog_subtitle" to "Incompatible tool found:",
+                "dialog_hint" to "Remove the tool & reopen.",
+                "dialog_exit_button" to "Exit App",
+                "accent_color" to "#FFB91C1C"
+            )
+        ).toList()
+
+        val result = events.filterIsInstance<ProcessingEvent.Completed>().single().result
+        assertTrue("Expected Success but got $result", result is PatchExecutionResult.Success)
+        val outApk = File((result as PatchExecutionResult.Success).outputApkPath)
+
+        val verifyRes = ApkVerifier.Builder(outApk).setMinCheckedPlatformVersion(26).build().verify()
+        assertTrue("Signature check failed: ${verifyRes.allErrors}", verifyRes.isVerified)
+
+        val outModule = ApkModule.loadApkFile(outApk)
+        val manifestEl = outModule.androidManifest.manifestElement
+        val queriesEls = manifestEl.listElements("queries")
+        assertEquals(1, queriesEls.size)
+        val queryPackages = queriesEls.first().listElements("package")
+            .mapNotNull { AndroidManifestBlock.getAndroidNameValue(it) }
+        assertTrue("Existing whatsapp query missing: $queryPackages", queryPackages.contains("com.whatsapp"))
+        capturePackages.forEach { pkg ->
+            assertTrue("Missing <queries> package $pkg in $queryPackages", queryPackages.contains(pkg))
+        }
+
+        val pkgBlock = BinaryResourceEditor.pickMainPackage(outModule.tableBlock)
+        val layoutResId = pkgBlock.resolveResourceId("layout", "dialog_protection")
+        val appNameViewId = pkgBlock.resolveResourceId("id", "protection_app_name")
+        assertTrue("layout/dialog_protection ID should be non-zero", layoutResId != 0)
+        assertTrue("id/protection_app_name ID should be non-zero", appNameViewId != 0)
+
+        assertTrue(outModule.containsFile("res/layout/dialog_protection.xml"))
+        val dialogDoc = outModule.loadResXmlDocument("res/layout/dialog_protection.xml")
+        val textViews = dialogDoc.documentElement.listElements("TextView")
+        assertEquals(5, textViews.size)
+        val dynamicTv = textViews[3]
+        val idAttr = dynamicTv.idAttribute ?: dynamicTv.searchAttributeByName("id")
+        assertNotNull("Expected android:id on protection_app_name TextView", idAttr)
+        assertEquals(ValueType.REFERENCE, idAttr!!.valueType)
+        assertEquals(appNameViewId, idAttr.data)
+        outModule.close()
+
+        val dexContainer = DexFileFactory.loadDexContainer(outApk, Opcodes.forApi(26))
+        val classes = dexContainer.dexEntryNames.flatMap { name ->
+            dexContainer.getEntry(name)!!.dexFile.classes
+        }
+        val guardClass = classes.firstOrNull { it.type == "Lcom/apkmodifier/runtime/ApkModifierCaptureGuard;" }
+            ?: error("Missing ApkModifierCaptureGuard in output DEX")
+        assertTrue(classes.any { it.type == "Lcom/apkmodifier/runtime/ApkModifierCaptureExitListener;" })
+        assertTrue(classes.any { it.type == "Lcom/apkmodifier/runtime/ApkModifierCaptureLifecycle;" })
+
+        val checkMethod = guardClass.methods.first { it.name == "checkAndShow" }
+        val literals = checkMethod.implementation!!.instructions
+            .filterIsInstance<NarrowLiteralInstruction>()
+            .map { it.narrowLiteral }
+        assertTrue("Guard DEX missing dynamic layoutResId 0x${Integer.toHexString(layoutResId)}", literals.contains(layoutResId))
+        assertTrue("Guard DEX missing dynamic appNameViewId 0x${Integer.toHexString(appNameViewId)}", literals.contains(appNameViewId))
+
+        val empezarClass = classes.first { it.type == "Ldevlibs/aplizlc/empezar;" }
+        val preiniciar = empezarClass.methods.first { it.name == "preiniciar_3" }
+        val insns = preiniciar.implementation!!.instructions.toList()
+        val firstRef = (insns[0] as ReferenceInstruction).reference.toString()
+        assertTrue("Expected entry hook at index 0, got $firstRef", firstRef.contains("ApkModifierCaptureGuard;->checkAndShow("))
+        assertEquals(Opcode.MOVE_RESULT, insns[1].opcode)
+        assertEquals(Opcode.IF_EQZ, insns[2].opcode)
+        assertEquals(Opcode.RETURN_VOID, insns[3].opcode)
+        val preservedIniciar = insns.filterIsInstance<ReferenceInstruction>()
+            .any { it.reference.toString().contains("Ldevlibs/aplizlc/empezar;->iniciar()V") }
+        assertTrue("Original preiniciar_3 body iniciar()V must remain preserved!", preservedIniciar)
     }
 }
