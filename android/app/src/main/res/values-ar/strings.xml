@@ -53,6 +53,15 @@
     <string name="library_supported_target">الهدف: %1$s</string>
     <string name="library_versions_supported">الإصدارات: %1$s</string>
     <string name="library_dependencies_label">المتطلبات: %1$s</string>
+    <string name="library_any_compatible_apk">أي ملف APK متوافق</string>
+
+    <!-- Categories -->
+    <string name="cat_ui_theming">الواجهة والسمات</string>
+    <string name="cat_localization">التعريب واللغات</string>
+    <string name="cat_layout_ux">التخطيط والتجربة</string>
+    <string name="cat_developer_tools">أدوات المطورين</string>
+    <string name="cat_utilities">أدوات مساعدة</string>
+    <string name="cat_performance">الأداء</string>
 
     <!-- Compatibility Badges -->
     <string name="compat_compatible">متوافق</string>

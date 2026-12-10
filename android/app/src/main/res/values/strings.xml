@@ -53,6 +53,15 @@
     <string name="library_supported_target">Target: %1$s</string>
     <string name="library_versions_supported">Versions: %1$s</string>
     <string name="library_dependencies_label">Requires: %1$s</string>
+    <string name="library_any_compatible_apk">Any compatible APK</string>
+
+    <!-- Categories -->
+    <string name="cat_ui_theming">UI &amp; Theming</string>
+    <string name="cat_localization">Localization</string>
+    <string name="cat_layout_ux">Layout &amp; UX</string>
+    <string name="cat_developer_tools">Developer Tools</string>
+    <string name="cat_utilities">Utilities</string>
+    <string name="cat_performance">Performance</string>
 
     <!-- Compatibility Badges -->
     <string name="compat_compatible">Compatible</string>
