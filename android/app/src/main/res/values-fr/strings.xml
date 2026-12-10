@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Identity -->
+    <string name="app_name">APK Modifier</string>
+    <string name="app_tagline">Atelier APK automatisé par recettes validées</string>
+    <string name="engine_badge_mock">Fondation • Mode Aperçu</string>
+    <string name="engine_notice_short">Phase 1 : Le moteur de modification binaire n\'est pas encore activé. Simulation active.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_library">Bibliothèque</string>
+    <string name="nav_results">Résultats</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="cd_back">Retour</string>
+
+    <!-- Network & Sync Status -->
+    <string name="status_online">En ligne</string>
+    <string name="status_offline">Hors ligne</string>
+    <string name="status_offline_mode">Mode hors ligne</string>
+    <string name="status_syncing">Synchronisation du catalogue…</string>
+    <string name="banner_offline_cached">Mode hors ligne actif. Consultation des modifications et analyses locales.</string>
+    <string name="action_sync_now">Synchroniser</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_clear">Effacer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_close">Fermer</string>
+
+    <!-- Home Screen -->
+    <string name="home_select_apk_title">Sélectionner un APK</string>
+    <string name="home_select_apk_subtitle">Choisissez un fichier .apk local via le sélecteur Android. Analysé 100% localement.</string>
+    <string name="home_select_apk_button">Choisir un fichier APK</string>
+    <string name="home_selected_apk_section">APK actif dans l\'espace</string>
+    <string name="home_no_apk_selected_title">Aucun APK sélectionné</string>
+    <string name="home_no_apk_selected_body">Sélectionnez un fichier APK pour analyser ses métadonnées, son SDK, sa signature et sa compatibilité.</string>
+    <string name="home_analyze_apk">Analyser l\'APK</string>
+    <string name="home_find_compatible">Mods compatibles</string>
+    <string name="home_recent_apks_title">Fichiers APK récents</string>
+    <string name="home_recent_apks_empty">Aucun APK inspecté récemment. Vos fichiers récents apparaîtront ici.</string>
+    <string name="home_featured_mods_title">Modifications en vedette</string>
+    <string name="home_browse_library">Explorer la bibliothèque</string>
+    <string name="home_quick_actions">Actions rapides</string>
+
+    <!-- Library Screen -->
+    <string name="library_title">Bibliothèque de mods</string>
+    <string name="library_search_hint">Rechercher mods, paquets ou mots-clés…</string>
+    <string name="library_filter_all">Tout</string>
+    <string name="library_filter_compatible_only">Compatible avec l\'APK actif</string>
+    <string name="library_empty_title">Aucune modification trouvée</string>
+    <string name="library_empty_body">Effacez le filtre de recherche ou synchronisez le catalogue en ligne.</string>
+    <string name="library_error_title">Échec de l\'actualisation distante</string>
+    <string name="library_cached_badge">En cache</string>
+    <string name="library_remote_badge">Catalogue cloud</string>
+    <string name="library_supported_target">Cible : %1$s</string>
+    <string name="library_versions_supported">Versions : %1$s</string>
+    <string name="library_dependencies_label">Requis : %1$s</string>
+
+    <!-- Compatibility Badges -->
+    <string name="compat_compatible">Compatible</string>
+    <string name="compat_partial">Partiel</string>
+    <string name="compat_incompatible">Incompatible</string>
+    <string name="compat_unknown">Choisir un APK</string>
+
+    <!-- Modification Details Screen -->
+    <string name="details_title">Détails du mod</string>
+    <string name="details_overview">Aperçu</string>
+    <string name="details_compatibility_section">Compatibilité APK &amp; versions</string>
+    <string name="details_requirements_section">Prérequis &amp; dépendances</string>
+    <string name="details_changes_section">Opérations prévues</string>
+    <string name="details_tutorial_section">Tutoriel vidéo</string>
+    <string name="details_tutorial_pending">Vidéo tutoriel prévue en Phase 2</string>
+    <string name="details_tutorial_open">Voir le tutoriel</string>
+    <string name="details_warnings_section">Avertissements &amp; limites</string>
+    <string name="details_mock_disclaimer">La Phase 1 exécute uniquement une simulation validée. Votre APK source ne sera pas modifié.</string>
+    <string name="details_download_offline">Télécharger hors ligne</string>
+    <string name="details_cached_verified">En cache &amp; vérifié (SHA-256)</string>
+    <string name="details_downloading">Mise en cache…</string>
+    <string name="details_apply_button">Appliquer le mod (Aperçu)</string>
+    <string name="details_select_apk_first">Choisir un APK d\'abord</string>
+    <string name="details_schema_version">Schéma de recette v%1$d</string>
+    <string name="details_checksum_label">SHA-256 : %1$s</string>
+
+    <!-- APK Analysis Screen -->
+    <string name="analysis_title">Analyse APK</string>
+    <string name="analysis_empty_title">Aucun APK chargé</string>
+    <string name="analysis_empty_body">Sélectionnez un APK pour inspecter son manifeste, ses niveaux SDK, sa signature et sa structure.</string>
+    <string name="analysis_reanalyze">Réanalyser</string>
+    <string name="analysis_select_other">Changer d\'APK</string>
+    <string name="analysis_browse_mods">Voir mods compatibles</string>
+    <string name="analysis_field_filename">Nom du fichier</string>
+    <string name="analysis_field_package">Nom du paquet</string>
+    <string name="analysis_field_app_label">Nom de l\'application</string>
+    <string name="analysis_field_version">Version (nom et code)</string>
+    <string name="analysis_field_size">Taille de l\'APK</string>
+    <string name="analysis_field_min_sdk">SDK Android minimum</string>
+    <string name="analysis_field_target_sdk">SDK Android cible</string>
+    <string name="analysis_field_signature">Informations de signature</string>
+    <string name="analysis_field_status">Statut d\'analyse</string>
+    <string name="analysis_field_sha256">Empreinte SHA-256</string>
+    <string name="analysis_structure_section">Structure de l\'archive</string>
+    <string name="analysis_dex_count">Fichiers DEX : %1$d</string>
+    <string name="analysis_entries_count">Entrées d\'archive : %1$d</string>
+    <string name="analysis_abis">ABIs natives : %1$s</string>
+    <string name="analysis_abis_none">DEX pur / sans bibliothèques natives</string>
+    <string name="analysis_status_analyzed">Analysé localement</string>
+    <string name="analysis_status_partial">Métadonnées partielles</string>
+    <string name="analysis_status_invalid">Archive APK invalide</string>
+    <string name="analysis_status_error">Erreur d\'analyse</string>
+    <string name="analysis_unavailable">Indisponible</string>
+    <string name="analysis_unsigned">Non signé ou certificat illisible</string>
+
+    <!-- Processing Screen -->
+    <string name="processing_title">Flux de traitement</string>
+    <string name="processing_mock_banner_title">Fournisseur de simulation actif</string>
+    <string name="processing_mock_banner_body">Validation du pipeline en mode simulation. Aucun patch binaire, recompilation ou signature n\'est effectué en Phase 1.</string>
+    <string name="processing_pipeline_stages">Étapes du pipeline</string>
+    <string name="processing_console_logs">Journal d\'exécution</string>
+    <string name="processing_view_results">Voir les résultats</string>
+    <string name="processing_cancelling">Annulation…</string>
+    <string name="stage_preparing_apk">Préparation de l\'APK</string>
+    <string name="stage_checking_compatibility">Vérification de compatibilité</string>
+    <string name="stage_preparing_modification">Préparation du mod</string>
+    <string name="stage_applying_changes">Application des changements</string>
+    <string name="stage_rebuilding_apk">Reconstruction de l\'APK</string>
+    <string name="stage_signing_apk">Signature de l\'APK</string>
+    <string name="stage_verifying_output">Vérification du résultat</string>
+    <string name="stage_status_pending">En attente</string>
+    <string name="stage_status_running">En cours…</string>
+    <string name="stage_status_completed">Terminé</string>
+    <string name="stage_status_failed">Échec</string>
+    <string name="stage_status_skipped">Ignoré</string>
+
+    <!-- Results Screen -->
+    <string name="results_title">Résultats &amp; Historique</string>
+    <string name="results_status_simulated">Simulation terminée (APK non modifié)</string>
+    <string name="results_status_success">Modification appliquée</string>
+    <string name="results_status_failed">Échec du traitement</string>
+    <string name="results_status_cancelled">Traitement annulé</string>
+    <string name="results_simulated_notice">Important : Cette exécution utilise le moteur de simulation Phase 1. Votre APK original n\'a PAS été modifié et l\'export/installation APK restent verrouillés jusqu\'à la Phase 2.</string>
+    <string name="results_output_info">Résumé d\'exécution</string>
+    <string name="results_action_export_apk">Enregistrer / Exporter l\'APK</string>
+    <string name="results_action_export_report">Exporter le rapport (.json)</string>
+    <string name="results_action_share">Partager la sortie</string>
+    <string name="results_action_share_report">Partager le rapport</string>
+    <string name="results_action_install">Installer l\'APK modifié</string>
+    <string name="results_apk_actions_locked">L\'export et l\'installation APK seront débloqués en Phase 2 avec le moteur réel.</string>
+    <string name="results_error_details">Détails de l\'erreur</string>
+    <string name="results_history_title">Exécutions précédentes</string>
+    <string name="results_history_empty">Aucune exécution enregistrée. Sélectionnez un APK et lancez un aperçu depuis la bibliothèque.</string>
+    <string name="results_report_saved">Rapport exporté avec succès</string>
+    <string name="results_apk_saved">APK exporté avec succès</string>
+    <string name="results_no_app_for_intent">Aucune application compatible trouvée pour cette action.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_section_appearance">Langue &amp; Apparence</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ar">العربية (RTL)</string>
+    <string name="settings_language_fr">Français</string>
+    <string name="settings_theme">Thème</string>
+    <string name="settings_theme_dark">Sombre (Par défaut)</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_system">Système</string>
+    <string name="settings_section_offline_network">Hors ligne &amp; Réseau</string>
+    <string name="settings_offline_mode">Forcer le mode hors ligne</string>
+    <string name="settings_offline_mode_desc">Consulter les recettes en cache et analyser les APK localement sans réseau.</string>
+    <string name="settings_api_url">URL de l\'API Backend (HTTPS)</string>
+    <string name="settings_api_url_invalid">L\'URL doit commencer par https://</string>
+    <string name="settings_api_url_saved">URL API mise à jour</string>
+    <string name="settings_last_sync">Dernière synchro : %1$s</string>
+    <string name="settings_never_synced">Jamais synchronisé</string>
+    <string name="settings_section_storage">Gestion du stockage</string>
+    <string name="settings_storage_temp">Espace temporaire isolé : %1$s</string>
+    <string name="settings_storage_recipes">Recettes en cache : %1$s (%2$d recettes)</string>
+    <string name="settings_clear_temp">Vider les fichiers temporaires</string>
+    <string name="settings_clear_cache">Vider le cache des recettes</string>
+    <string name="settings_cleared_msg">Stockage nettoyé</string>
+    <string name="settings_section_privacy">Confidentialité &amp; Sécurité</string>
+    <string name="settings_privacy_body">• Les APK sont inspectés localement dans des répertoires isolés.\n• Aucun APK original n\'est jamais téléversé vers un serveur.\n• Aucun identifiant ou donnée personnelle n\'est lu ou transmis.\n• Les recettes utilisent une validation de schéma stricte et SHA-256 ; aucun script arbitraire n\'est exécuté.</string>
+    <string name="settings_section_about">À propos d\'APK Modifier</string>
+    <string name="settings_about_version">Version %1$s (%2$d)</string>
+    <string name="settings_about_engine">Moteur : Interface Fondation + Simulation</string>
+    <string name="settings_about_repo">Dépôt GitHub</string>
+</resources>

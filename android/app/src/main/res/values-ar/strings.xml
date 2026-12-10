@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Identity -->
+    <string name="app_name">APK Modifier</string>
+    <string name="app_tagline">منصة مؤتمتة لتخصيص حزم APK عبر الوصفات الموثقة</string>
+    <string name="engine_badge_mock">المرحلة الأساسية • وضع المعاينة</string>
+    <string name="engine_notice_short">المرحلة الأولى: محرك التعديل الفعلي غير مفعّل بعد. العمليات تعمل بوضع المحاكاة التجريبية.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_results">النتائج</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="cd_back">الرجوع للخلف</string>
+
+    <!-- Network & Sync Status -->
+    <string name="status_online">متصل</string>
+    <string name="status_offline">غير متصل</string>
+    <string name="status_offline_mode">وضع عدم الاتصال</string>
+    <string name="status_syncing">جاري مزامنة الفهرس…</string>
+    <string name="banner_offline_cached">وضع عدم الاتصال مفعّل. يتم تصفح التعديلات والتحليلات المحفوظة محلياً.</string>
+    <string name="action_sync_now">مزامنة الفهرس</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_close">إغلاق</string>
+
+    <!-- Home Screen -->
+    <string name="home_select_apk_title">اختيار ملف APK</string>
+    <string name="home_select_apk_subtitle">اختر أي ملف .apk محلي عبر نظام تخزين أندرويد. يتم التحليل محلياً بالكامل على جهازك.</string>
+    <string name="home_select_apk_button">اختيار ملف APK</string>
+    <string name="home_selected_apk_section">ملف APK النشط</string>
+    <string name="home_no_apk_selected_title">لم يتم اختيار أي ملف APK</string>
+    <string name="home_no_apk_selected_body">اختر ملف APK لفحص بيانات الحزمة وإصدارات النظام والتوقيع الرقمي والتحقق من التوافق.</string>
+    <string name="home_analyze_apk">تحليل APK</string>
+    <string name="home_find_compatible">التعديلات المتوافقة</string>
+    <string name="home_recent_apks_title">ملفات APK المستخدمة مؤخراً</string>
+    <string name="home_recent_apks_empty">لم يتم فحص أي ملفات APK بعد. ستظهر الملفات التي تختارها هنا للوصول السريع.</string>
+    <string name="home_featured_mods_title">تعديلات مميزة</string>
+    <string name="home_browse_library">تصفح المكتبة الكاملة</string>
+    <string name="home_quick_actions">إجراءات سريعة</string>
+
+    <!-- Library Screen -->
+    <string name="library_title">مكتبة التعديلات</string>
+    <string name="library_search_hint">ابحث عن التعديلات أو الحزم أو الوسوم…</string>
+    <string name="library_filter_all">الكل</string>
+    <string name="library_filter_compatible_only">المتوافقة مع الملف النشط</string>
+    <string name="library_empty_title">لا توجد تعديلات مطابقة</string>
+    <string name="library_empty_body">جرّب مسح كلمات البحث أو مزامنة الفهرس عند توفر الإنترنت.</string>
+    <string name="library_error_title">تعذر تحديث الفهرس عن بُعد</string>
+    <string name="library_cached_badge">محفوظ محلياً</string>
+    <string name="library_remote_badge">الفهرس السحابي</string>
+    <string name="library_supported_target">الهدف: %1$s</string>
+    <string name="library_versions_supported">الإصدارات: %1$s</string>
+    <string name="library_dependencies_label">المتطلبات: %1$s</string>
+
+    <!-- Compatibility Badges -->
+    <string name="compat_compatible">متوافق</string>
+    <string name="compat_partial">توافق جزئي</string>
+    <string name="compat_incompatible">غير متوافق</string>
+    <string name="compat_unknown">اختر APK للفحص</string>
+
+    <!-- Modification Details Screen -->
+    <string name="details_title">تفاصيل التعديل</string>
+    <string name="details_overview">نظرة عامة</string>
+    <string name="details_compatibility_section">توافق الإصدار وملف APK</string>
+    <string name="details_requirements_section">المتطلبات والاعتماديات</string>
+    <string name="details_changes_section">عمليات الوصفة المخططة</string>
+    <string name="details_tutorial_section">مرجع الشرح المرئي</string>
+    <string name="details_tutorial_pending">فيديو الشرح مجدول للمرحلة الثانية</string>
+    <string name="details_tutorial_open">مشاهدة الشرح</string>
+    <string name="details_warnings_section">التحذيرات والقيود</string>
+    <string name="details_mock_disclaimer">المرحلة الأولى تنفذ محاكاة تحقق فقط. لن يتم تعديل ملف APK الأصلي.</string>
+    <string name="details_download_offline">تنزيل للعمل بدون إنترنت</string>
+    <string name="details_cached_verified">محفوظ وموثّق (SHA-256)</string>
+    <string name="details_downloading">جاري حفظ الوصفة…</string>
+    <string name="details_apply_button">تطبيق التعديل (معاينة)</string>
+    <string name="details_select_apk_first">اختر APK للمتابعة</string>
+    <string name="details_schema_version">مخطط الوصفة v%1$d</string>
+    <string name="details_checksum_label">SHA-256: %1$s</string>
+
+    <!-- APK Analysis Screen -->
+    <string name="analysis_title">تحليل APK</string>
+    <string name="analysis_empty_title">لم يتم تحميل ملف APK</string>
+    <string name="analysis_empty_body">اختر ملف APK من جهازك لفحص ملف البيان وإصدارات SDK والتوقيع ومحتويات الأرشيف.</string>
+    <string name="analysis_reanalyze">إعادة التحليل</string>
+    <string name="analysis_select_other">تغيير الملف</string>
+    <string name="analysis_browse_mods">تصفح التعديلات المتوافقة</string>
+    <string name="analysis_field_filename">اسم الملف</string>
+    <string name="analysis_field_package">اسم الحزمة</string>
+    <string name="analysis_field_app_label">اسم التطبيق</string>
+    <string name="analysis_field_version">اسم ورمز الإصدار</string>
+    <string name="analysis_field_size">حجم APK</string>
+    <string name="analysis_field_min_sdk">أدنى إصدار أندرويد (Min SDK)</string>
+    <string name="analysis_field_target_sdk">الإصدار المستهدف (Target SDK)</string>
+    <string name="analysis_field_signature">معلومات التوقيع الرقمي</string>
+    <string name="analysis_field_status">حالة التحليل</string>
+    <string name="analysis_field_sha256">بصمة الملف SHA-256</string>
+    <string name="analysis_structure_section">بنية الأرشيف</string>
+    <string name="analysis_dex_count">ملفات DEX: %1$d</string>
+    <string name="analysis_entries_count">عناصر الأرشيف: %1$d</string>
+    <string name="analysis_abis">المعماريات الأصلية: %1$s</string>
+    <string name="analysis_abis_none">DEX خالص / بدون مكتبات أصلية</string>
+    <string name="analysis_status_analyzed">تم التحليل محلياً</string>
+    <string name="analysis_status_partial">بيانات جزئية</string>
+    <string name="analysis_status_invalid">أرشيف APK غير صالح</string>
+    <string name="analysis_status_error">خطأ في التحليل</string>
+    <string name="analysis_unavailable">غير متاح</string>
+    <string name="analysis_unsigned">غير موقّع أو تعذرت قراءة الشهادة</string>
+
+    <!-- Processing Screen -->
+    <string name="processing_title">سير المعالجة</string>
+    <string name="processing_mock_banner_title">مزوّد المعالجة التجريبي نشط</string>
+    <string name="processing_mock_banner_body">يتم تنفيذ محاكاة للتحقق من المراحل فقط. لا يتم تعديل أو إعادة بناء أو توقيع أي ملف APK في المرحلة الأولى.</string>
+    <string name="processing_pipeline_stages">مراحل التنفيذ</string>
+    <string name="processing_console_logs">سجل التنفيذ</string>
+    <string name="processing_view_results">عرض النتائج</string>
+    <string name="processing_cancelling">جاري الإلغاء…</string>
+    <string name="stage_preparing_apk">تجهيز ملف APK</string>
+    <string name="stage_checking_compatibility">التحقق من التوافق</string>
+    <string name="stage_preparing_modification">تجهيز التعديل</string>
+    <string name="stage_applying_changes">تطبيق التغييرات</string>
+    <string name="stage_rebuilding_apk">إعادة بناء APK</string>
+    <string name="stage_signing_apk">توقيع APK</string>
+    <string name="stage_verifying_output">التحقق من المخرجات</string>
+    <string name="stage_status_pending">قيد الانتظار</string>
+    <string name="stage_status_running">قيد التنفيذ…</string>
+    <string name="stage_status_completed">مكتمل</string>
+    <string name="stage_status_failed">فشل</string>
+    <string name="stage_status_skipped">تم التخطي</string>
+
+    <!-- Results Screen -->
+    <string name="results_title">النتائج والسجل</string>
+    <string name="results_status_simulated">اكتملت المحاكاة (ملف APK لم يتغير)</string>
+    <string name="results_status_success">تم تطبيق التعديل</string>
+    <string name="results_status_failed">فشلت المعالجة</string>
+    <string name="results_status_cancelled">تم إلغاء المعالجة</string>
+    <string name="results_simulated_notice">تنبيه مهم: استخدمت هذه العملية محرك المحاكاة الخاص بالمرحلة الأولى. لم يتم تعديل ملف APK الأصلي، ويبقى تصدير أو تثبيت APK الناتج معطلاً حتى ربط محرك التعديل الحقيقي في المرحلة الثانية.</string>
+    <string name="results_output_info">ملخص التنفيذ</string>
+    <string name="results_action_export_apk">حفظ / تصدير APK الناتج</string>
+    <string name="results_action_export_report">تصدير تقرير المحاكاة (.json)</string>
+    <string name="results_action_share">مشاركة المخرجات</string>
+    <string name="results_action_share_report">مشاركة التقرير</string>
+    <string name="results_action_install">تثبيت ملف APK المعدّل</string>
+    <string name="results_apk_actions_locked">تتفعّل خيارات تصدير وتثبيت APK في المرحلة الثانية عند دمج محرك التعديل الحقيقي.</string>
+    <string name="results_error_details">تفاصيل الخطأ</string>
+    <string name="results_history_title">العمليات السابقة</string>
+    <string name="results_history_empty">لا توجد عمليات مسجلة بعد. اختر ملف APK ومعاينة تعديل من المكتبة.</string>
+    <string name="results_report_saved">تم تصدير التقرير بنجاح</string>
+    <string name="results_apk_saved">تم تصدير ملف APK بنجاح</string>
+    <string name="results_no_app_for_intent">لا يوجد تطبيق مناسب على الجهاز لتنفيذ هذا الإجراء.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">اللغة والمظهر</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_ar">العربية (RTL)</string>
+    <string name="settings_language_fr">Français</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_dark">داكن (افتراضي)</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_system">نظام الجهاز</string>
+    <string name="settings_section_offline_network">العمل دون إنترنت والشبكة</string>
+    <string name="settings_offline_mode">تفعيل وضع عدم الاتصال</string>
+    <string name="settings_offline_mode_desc">تصفح الوصفات المحفوظة وتحليل ملفات APK محلياً دون اتصال بالشبكة.</string>
+    <string name="settings_api_url">رابط خادم API (HTTPS)</string>
+    <string name="settings_api_url_invalid">يجب أن يبدأ الرابط بـ https://</string>
+    <string name="settings_api_url_saved">تم تحديث رابط الخادم</string>
+    <string name="settings_last_sync">آخر مزامنة: %1$s</string>
+    <string name="settings_never_synced">لم تتم المزامنة بعد</string>
+    <string name="settings_section_storage">إدارة التخزين</string>
+    <string name="settings_storage_temp">مساحة العمل المؤقتة: %1$s</string>
+    <string name="settings_storage_recipes">الوصفات المحفوظة: %1$s (%2$d وصفات)</string>
+    <string name="settings_clear_temp">مسح الملفات المؤقتة</string>
+    <string name="settings_clear_cache">مسح ذاكرة الوصفات</string>
+    <string name="settings_cleared_msg">تم تنظيف التخزين</string>
+    <string name="settings_section_privacy">الخصوصية والأمان</string>
+    <string name="settings_privacy_body">• يتم فحص ملفات APK محلياً بالكامل داخل مجلدات معزولة.\n• لا يتم رفع ملفات APK الأصلية إلى أي خادم أبداً.\n• لا يتم جمع بيانات اعتماد أو معلومات شخصية من التطبيقات.\n• تخضع الوصفات لتحقق صارم من البنية وبصمة SHA-256 ولا يتم تنفيذ أي نصوص برمجية عشوائية.</string>
+    <string name="settings_section_about">حول التطبيق</string>
+    <string name="settings_about_version">الإصدار %1$s (%2$d)</string>
+    <string name="settings_about_engine">محرك التعديل: واجهة الأساس + المزوّد التجريبي</string>
+    <string name="settings_about_repo">مستودع المشروع</string>
+</resources>

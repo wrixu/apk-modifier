@@ -1,0 +1,38 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.iml
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/captures/
+android/.cxx/
+android/app/release/
+*.ap_
+*.aab
+*.apk
+
+# Node / Next.js / Vercel Backend
+backend/node_modules/
+backend/.next/
+backend/out/
+backend/.vercel/
+backend/coverage/
+backend/npm-debug.log*
+backend/*.tsbuildinfo
